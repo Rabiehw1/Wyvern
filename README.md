@@ -35,8 +35,12 @@ Don't use a BIOS from a console you don't own.
 Wyvern plays PS2 disc images: `.iso`, `.bin`/`.cue`, `.chd`, `.cso`, `.zso`, `.gz`, `.mdf` and
 `.elf` programs. Dump the discs you own; Wyvern doesn't download games.
 
-Game patches (widescreen and no-interlace fixes for many games) ship with the release, and are
-turned on per game in its properties.
+A CUE can reference one sibling BIN data track starting at index 01, 00:00:00. For multi-track
+discs use a CHD. The bundled BIOS keeps its writable NVRAM and MEC files in the data folder.
+
+Open **Settings → Game Properties** during a game for patches, cheats and per-game overrides.
+Enable **Show Advanced Settings** for the Game Fixes page. These properties also work when
+Arcadia launches a game that isn't in Wyvern's own game list.
 
 ## The game menu
 

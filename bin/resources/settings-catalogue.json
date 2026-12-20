@@ -592,7 +592,6 @@
    "15",
    "12",
    "14",
-   "17",
    "13",
    "11"
   ],
@@ -2687,28 +2686,6 @@
  },
  {
   "section": "InputSources",
-  "key": "SDLIOKitDriver",
-  "kind": "bool",
-  "default": true,
-  "choices": [],
-  "title": "Enable IOKit Driver",
-  "page": "Controllers",
-  "group": "Input Sources",
-  "hint": "Allow SDL to use the IOKit driver for controllers."
- },
- {
-  "section": "InputSources",
-  "key": "SDLMFIDriver",
-  "kind": "bool",
-  "default": true,
-  "choices": [],
-  "title": "Enable MFi Driver",
-  "page": "Controllers",
-  "group": "Input Sources",
-  "hint": "Allow SDL to use Apple's Game Controller (MFi) framework for controllers."
- },
- {
-  "section": "InputSources",
   "key": "SDLRawInput",
   "kind": "bool",
   "default": false,
@@ -2975,7 +2952,7 @@
   "section": "EmuCore/CPU",
   "key": "FPU.Roundmode",
   "kind": "enum",
-  "default": "0",
+  "default": "3",
   "choices": [
    "0",
    "1",
@@ -3084,7 +3061,7 @@
   "section": "EmuCore/CPU",
   "key": "VU0.Roundmode",
   "kind": "enum",
-  "default": "0",
+  "default": "3",
   "choices": [
    "0",
    "1",
@@ -3100,7 +3077,7 @@
   "section": "EmuCore/CPU",
   "key": "VU1.Roundmode",
   "kind": "enum",
-  "default": "0",
+  "default": "3",
   "choices": [
    "0",
    "1",
@@ -3273,7 +3250,8 @@
   "title": "FPU Multiply Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "For Tales of Destiny."
+  "hint": "For Tales of Destiny.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3284,7 +3262,8 @@
   "title": "Use Software Renderer For FMVs",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Needed for some games with complex FMV rendering."
+  "hint": "Needed for some games with complex FMV rendering.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3295,7 +3274,8 @@
   "title": "Skip MPEG Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Skips videos/FMVs in games to avoid game hanging/freezes."
+  "hint": "Skips videos/FMVs in games to avoid game hanging/freezes.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3306,7 +3286,8 @@
   "title": "Preload TLB Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "To avoid TLB miss on Goemon."
+  "hint": "To avoid TLB miss on Goemon.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3317,7 +3298,8 @@
   "title": "EE Timing Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "General-purpose timing hack. Known to affect following games: Digital Devil Saga, SSX."
+  "hint": "General-purpose timing hack. Known to affect following games: Digital Devil Saga, SSX.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3328,7 +3310,8 @@
   "title": "Instant DMA Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Good for cache emulation problems. Known to affect following games: Fire Pro Wrestling Z."
+  "hint": "Good for cache emulation problems. Known to affect following games: Fire Pro Wrestling Z.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3339,7 +3322,8 @@
   "title": "OPH Flag Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Known to affect following games: Bleach Blade Battlers, Growlanser II and III, Wizardry."
+  "hint": "Known to affect following games: Bleach Blade Battlers, Growlanser II and III, Wizardry.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3350,7 +3334,8 @@
   "title": "Emulate GIF FIFO",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Correct but slower. Known to affect the following games: FIFA Street 2."
+  "hint": "Correct but slower. Known to affect the following games: FIFA Street 2.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3361,7 +3346,8 @@
   "title": "DMA Busy Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Known to affect following games: Mana Khemia 1, Metal Saga, Pilot Down Behind Enemy Lines."
+  "hint": "Known to affect following games: Mana Khemia 1, Metal Saga, Pilot Down Behind Enemy Lines.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3372,7 +3358,8 @@
   "title": "Delay VIF1 Stalls",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "For SOCOM 2 HUD and Spy Hunter loading hang."
+  "hint": "For SOCOM 2 HUD and Spy Hunter loading hang.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3383,7 +3370,8 @@
   "title": "Emulate VIF FIFO",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Simulate VIF1 FIFO read ahead. Known to affect following games: Test Drive Unlimited, Transformers."
+  "hint": "Simulate VIF1 FIFO read ahead. Known to affect following games: Test Drive Unlimited, Transformers.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3394,7 +3382,8 @@
   "title": "Full VU0 Synchronization",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Forces tight VU0 sync on every COP2 instruction."
+  "hint": "Forces tight VU0 sync on every COP2 instruction.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3405,7 +3394,8 @@
   "title": "VU I Bit Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Avoids constant recompilation in some games. Known to affect the following games: Scarface The World is Yours, Crash Tag Team Racing."
+  "hint": "Avoids constant recompilation in some games. Known to affect the following games: Scarface The World is Yours, Crash Tag Team Racing.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3416,7 +3406,8 @@
   "title": "VU Add Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "For Tri-Ace Games: Star Ocean 3, Radiata Stories, Valkyrie Profile 2."
+  "hint": "For Tri-Ace Games: Star Ocean 3, Radiata Stories, Valkyrie Profile 2.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3427,7 +3418,8 @@
   "title": "VU Overflow Hack",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "To check for possible float overflows (Superman Returns)."
+  "hint": "To check for possible float overflows (Superman Returns).",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3438,7 +3430,8 @@
   "title": "VU Sync",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Run behind. To avoid sync problems when reading or writing VU registers."
+  "hint": "Run behind. To avoid sync problems when reading or writing VU registers.",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3449,7 +3442,8 @@
   "title": "VU XGKick Sync",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Use accurate timing for VU XGKicks (slower)."
+  "hint": "Use accurate timing for VU XGKicks (slower).",
+  "scope": "game"
  },
  {
   "section": "EmuCore/Gamefixes",
@@ -3460,6 +3454,7 @@
   "title": "Force Blit Internal FPS Detection",
   "page": "Game fixes",
   "group": "Game Fixes",
-  "hint": "Use alternative method to calculate internal FPS to avoid false readings in some games."
+  "hint": "Use alternative method to calculate internal FPS to avoid false readings in some games.",
+  "scope": "game"
  }
 ]

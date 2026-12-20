@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "CDVD/CDVD.h"
+#include "Config.h"
 #include "CDVD/Ps1CD.h"
 #include "CDVD/CDVD_internal.h"
 #include "CDVD/IsoReader.h"
@@ -157,15 +158,20 @@ static void cdvdCreateNewNVM()
 	std::memcpy(&s_nvram[nvmLayout->config1 + 0x10], biosLangDefaults[BiosRegion], 16);
 }
 
-static std::string cdvdGetNVRAMPath()
+static std::string cdvdGetBIOSDataPath(const char* extension)
 {
-	return Path::ReplaceExtension(BiosPath, "nvm");
+	// Arcadia replaces the whole install directory on update. Keep mutable data
+	// for the packaged ROM in the profile, and user dumps beside their own files.
+	if (IsBuiltInBIOS(BiosPath))
+		return Path::Combine(EmuFolders::DataRoot, Path::ReplaceExtension(WYVERN_BIOS_FILENAME, extension));
+
+	return Path::ReplaceExtension(BiosPath, extension);
 }
 
 void cdvdLoadNVRAM()
 {
 	Error error;
-	const std::string nvmfile = cdvdGetNVRAMPath();
+	const std::string nvmfile = cdvdGetBIOSDataPath("nvm");
 	auto fp = FileSystem::OpenManagedCFileTryIgnoreCase(nvmfile.c_str(), "rb", &error);
 	if (!fp || std::fread(s_nvram, sizeof(s_nvram), 1, fp.get()) != 1)
 	{
@@ -188,13 +194,13 @@ void cdvdLoadNVRAM()
 	}
 
 	// Also load the mechacon version while we're here.
-	const std::string mecfile = Path::ReplaceExtension(BiosPath, "mec");
+	const std::string mecfile = cdvdGetBIOSDataPath("mec");
 	fp = FileSystem::OpenManagedCFileTryIgnoreCase(mecfile.c_str(), "rb", &error);
 	if (!fp || std::fread(&s_mecha_version, sizeof(s_mecha_version), 1, fp.get()) != 1)
 	{
 		s_mecha_version = DEFAULT_MECHA_VERSION;
 
-		ERROR_LOG("Failed to open or read MEC file at {}: {}, creating default.", Path::GetFileName(nvmfile),
+		ERROR_LOG("Failed to open or read MEC file at {}: {}, creating default.", Path::GetFileName(mecfile),
 			error.GetDescription());
 		fp.reset();
 		fp = FileSystem::OpenManagedCFileTryIgnoreCase(mecfile.c_str(), "wb");
@@ -207,7 +213,7 @@ void cdvdLoadNVRAM()
 void cdvdSaveNVRAM()
 {
 	Error error;
-	const std::string nvmfile = cdvdGetNVRAMPath();
+	const std::string nvmfile = cdvdGetBIOSDataPath("nvm");
 	auto fp = FileSystem::OpenManagedCFileTryIgnoreCase(nvmfile.c_str(), "r+b", &error);
 	if (!fp)
 	{

@@ -13,10 +13,14 @@
 #include "common/Assertions.h"
 #include "common/Console.h"
 #include "common/Error.h"
+#include "common/FileSystem.h"
 #include "common/Path.h"
 #include "common/StringUtil.h"
 
 #include "fmt/format.h"
+
+#include <iomanip>
+#include <sstream>
 
 static const char* nameFromType(int type)
 {
@@ -54,6 +58,78 @@ static std::unique_ptr<ThreadedFileReader> GetFileReader(const std::string& path
 		return std::make_unique<BlockdumpFileReader>();
 
 	return std::make_unique<FlatFileReader>();
+}
+
+// A single data track at index zero has the same sectors as its BIN. Keep the
+// CUE as the disc identity for boot, disc changes and the game list. More complex
+// layouts need a track-aware reader and proper testing with games.
+static std::string ResolveCueTrack(const std::string& sheet, Error* error)
+{
+	auto fp = FileSystem::OpenManagedCFile(sheet.c_str(), "rb", error);
+	if (!fp)
+		return {};
+
+	const s64 size = FileSystem::FSize64(fp.get());
+	if (size <= 0 || size > 1024 * 1024)
+	{
+		Error::SetStringView(error, "Invalid CUE sheet size.");
+		return {};
+	}
+
+	const auto contents = FileSystem::ReadFileToString(fp.get());
+	if (!contents)
+	{
+		Error::SetStringView(error, "Could not read the CUE sheet.");
+		return {};
+	}
+
+	std::istringstream lines(*contents);
+	std::string line, file, command;
+	bool track = false;
+	bool index = false;
+	const auto unsupported = [error]() {
+		Error::SetStringView(error, "Only single-track data CUEs with INDEX 01 at 00:00:00 and a sibling BIN are supported.");
+		return std::string();
+	};
+	while (std::getline(lines, line))
+	{
+		if (line.starts_with("\xEF\xBB\xBF"))
+			line.erase(0, 3);
+		std::istringstream fields(line);
+		if (!(fields >> command))
+			continue;
+
+		std::string number, type;
+		if (StringUtil::compareNoCase(command, "FILE"))
+		{
+			if (!file.empty() || !(fields >> std::quoted(file, '"', '\0') >> type) ||
+				!StringUtil::compareNoCase(type, "BINARY") || !StringUtil::compareNoCase(Path::GetExtension(file), "bin") ||
+				file.find_first_of("/\\:") != std::string::npos || file.find('\0') != std::string::npos)
+				return unsupported();
+		}
+		else if (StringUtil::compareNoCase(command, "TRACK"))
+		{
+			if (file.empty() || track || !(fields >> number >> type) || number != "01" ||
+				!(StringUtil::compareNoCase(type, "MODE1/2048") || StringUtil::compareNoCase(type, "MODE1/2352") ||
+					StringUtil::compareNoCase(type, "MODE2/2352")))
+				return unsupported();
+			track = true;
+		}
+		else if (StringUtil::compareNoCase(command, "INDEX"))
+		{
+			if (!track || index || !(fields >> number >> type) || number != "01" || type != "00:00:00")
+				return unsupported();
+			index = true;
+		}
+		else if (StringUtil::compareNoCase(command, "PREGAP") || StringUtil::compareNoCase(command, "POSTGAP"))
+		{
+			return unsupported();
+		}
+	}
+	if (index)
+		return Path::BuildRelativePath(sheet, file);
+
+	return unsupported();
 }
 
 int InputIsoFile::ReadSync(u8* dst, uint lsn)
@@ -192,9 +268,15 @@ void InputIsoFile::_init()
 bool InputIsoFile::Open(std::string srcfile, Error* error)
 {
 	Close();
-	m_filename = std::move(srcfile);
-	m_reader = GetFileReader(m_filename);
-	if (!m_reader->Open(m_filename, error))
+	m_filename = srcfile;
+	if (StringUtil::compareNoCase(Path::GetExtension(srcfile), "cue"))
+	{
+		srcfile = ResolveCueTrack(m_filename, error);
+		if (srcfile.empty())
+			return false;
+	}
+	m_reader = GetFileReader(srcfile);
+	if (!m_reader->Open(std::move(srcfile), error))
 	{
 		m_reader.reset();
 		return false;

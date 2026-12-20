@@ -116,6 +116,38 @@ def title_of(arg):
     return literals(arg) or ""
 
 
+def windows_settings(text):
+    """Select the Windows x64 release branches in the settings UI, even on Linux CI."""
+    flags = {"_WIN32", "ENABLE_OPENGL", "ENABLE_VULKAN", "ENABLE_RAINTEGRATION"}
+    stack = []
+    active = True
+    result = []
+    for line in text.splitlines(keepends=True):
+        directive = line.strip().split()
+        if not directive or not directive[0].startswith("#"):
+            if active:
+                result.append(line)
+            continue
+        op = directive[0]
+        if op in ("#ifdef", "#ifndef", "#if"):
+            if op == "#if" and directive[1:] != ["0"]:
+                raise ValueError(f"Unhandled platform condition: {line}")
+            flag = directive[1]
+            if flag not in flags | {"__APPLE__", "WYVERN_DEVBUILD", "0"}:
+                raise ValueError(f"Unknown release flag: {flag}")
+            stack.append(active)
+            active = active and ((flag in flags) != (op == "#ifndef"))
+        elif op == "#else":
+            active = stack[-1] and not active
+        elif op == "#endif":
+            active = stack.pop()
+        elif op == "#elif":
+            raise ValueError(f"Unhandled platform condition: {line}")
+    if stack:
+        raise ValueError("Unterminated platform condition")
+    return "".join(result)
+
+
 def load_sources():
     text = {}
     for path in list((ROOT / "wyvern").rglob("*.cpp")) + list((ROOT / "wyvern").rglob("*.h")):
@@ -123,6 +155,9 @@ def load_sources():
             text[path] = strip_comments(path.read_text(encoding="utf-8", errors="replace"))
         except OSError:
             pass
+    text[SOURCE] = windows_settings(text[SOURCE])
+    fp = ROOT / "common/FPControl.h"
+    text[fp] = strip_comments(fp.read_text(encoding="utf-8"))
     return text
 
 
@@ -234,7 +269,7 @@ def main():
         labels_out = Path(sys.argv[sys.argv.index("--labels") + 1])
 
     sources = load_sources()
-    text = strip_comments(SOURCE.read_text(encoding="utf-8"))
+    text = sources[SOURCE]
     functions = [(m.start(), m.group(1)) for m in re.finditer(r"\n\w[\w:<>\s\*&]*?FullscreenUI::(\w+)\s*\(", text)]
     headings = [(m.start(), literals(m.group(1)) or "") for m in re.finditer(r"MenuHeading\(([^;]*?)\);", text)]
 
@@ -320,9 +355,13 @@ def main():
                         break
                 except ValueError:
                     pass
+        if entry["kind"] == "enum" and default is None:
+            raise ValueError(f"Cannot resolve {section}.{key} default: {args[5]}")
         catalogue.append({"section": entry["section"], "key": entry["key"], "kind": entry["kind"],
                           "default": entry["default"], "choices": entry["choices"], "title": entry["title"],
                           "page": page, "group": group, "hint": entry["hint"]})
+        if func == "DrawGameFixesSettingsPage":
+            catalogue[-1]["scope"] = "game"
 
     body = json.dumps(catalogue, indent=1, ensure_ascii=False) + "\n"
     if check:

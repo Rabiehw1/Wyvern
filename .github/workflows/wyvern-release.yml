@@ -159,6 +159,27 @@ jobs:
           }
           Write-Host "$($rows.Count) settings"
 
+          # Arcadia creates just this seed. Verify discovery with an empty BIOS directory
+          # and again with a non-ROM file, without opening a game or a graphics device.
+          $profileDir = Join-Path $env:RUNNER_TEMP 'wyvern-profile'
+          New-Item -ItemType Directory -Path "$profileDir/inis" | Out-Null
+          Set-Content -Encoding utf8NoBOM -Path "$profileDir/inis/Wyvern.ini" -Value @(
+            '[UI]', 'StartFullscreen = true', 'SetupWizardIncomplete = false', 'ConfirmShutdown = false',
+            '[Pad1]', 'Cross = SDL-0/FaceEast', 'Circle = SDL-0/FaceSouth', '[Pad2]', 'Type = DualShock2'
+          )
+          foreach ($pass in 1,2) {
+            $p = Start-Process -FilePath bin/wyvern.exe -ArgumentList "-testconfig -config_path ""$profileDir""" -NoNewWindow -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "BIOS discovery failed on pass $pass" }
+            $ini = Get-Content "$profileDir/inis/Wyvern.ini" -Raw
+            if ($ini -notmatch '(?m)^Cross\s*=\s*Keyboard/' -or $ini -notmatch '(?m)^Cross\s*=\s*SDL-0/FaceEast') {
+              throw 'The seeded controller mapping must preserve the keyboard'
+            }
+            if ($ini -notmatch '(?m)^Cross\s*=\s*SDL-1/FaceSouth' -or $ini -notmatch '(?m)^LUp\s*=\s*SDL-1/-LeftY') {
+              throw 'The second controller is missing button or axis bindings'
+            }
+            Set-Content "$profileDir/bios/readme.txt" 'No user BIOS'
+          }
+
       - name: Package
         id: package
         shell: pwsh

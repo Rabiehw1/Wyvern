@@ -1377,9 +1377,16 @@ VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* e
 	if (!error)
 		error = &local_error;
 
+	if (s_state.load(std::memory_order_acquire) != VMState::Shutdown)
+	{
+		Error::SetString(error, TRANSLATE_STR("VMManager", "The virtual machine is already running."));
+		return VMBootResult::StartupFailure;
+	}
+
+	Arcadia::BeginSession(boot_params.filename.empty() ? boot_params.elf_override : boot_params.filename);
 	const VMBootResult result = InitializeVM(boot_params, error);
-	if (result == VMBootResult::StartupSuccess)
-		Arcadia::BeginSession(boot_params.filename);
+	if (result == VMBootResult::PromptDisableHardcoreMode)
+		Arcadia::EndSession("failed", "Boot requires confirmation to disable hardcore mode.");
 	else if (result == VMBootResult::StartupFailure)
 		Arcadia::EndSession("failed", error->GetDescription());
 	return result;
@@ -1388,12 +1395,6 @@ VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* e
 VMBootResult VMManager::InitializeVM(const VMBootParameters& boot_params, Error* error)
 {
 	const Common::Timer init_timer;
-	if (s_state.load(std::memory_order_acquire) != VMState::Shutdown)
-	{
-		Error::SetString(error, TRANSLATE_STR("VMManager", "The virtual machine is already running."));
-		return VMBootResult::StartupFailure;
-	}
-
 	// cancel any game list scanning, we need to use CDVD!
 	// TODO: we can get rid of this once, we make CDVD not use globals...
 	// (or make it thread-local, but that seems silly.)
@@ -1717,7 +1718,6 @@ void VMManager::Shutdown(bool save_resume_state)
 	// we'll probably already be stopping (this is how Qt calls shutdown),
 	// but just in case, so any of the stuff we call here knows we don't have a valid VM.
 	s_state.store(VMState::Stopping, std::memory_order_release);
-	Arcadia::EndSession("exited");
 
 	SetTimerResolutionIncreased(false);
 
@@ -1810,6 +1810,8 @@ void VMManager::Shutdown(bool save_resume_state)
 
 	// clear out any potentially-incorrect settings from the last game
 	LoadSettings();
+	WaitForSaveStateFlush();
+	Arcadia::EndSession("exited");
 }
 
 bool VMManager::RequestReset()
@@ -2512,7 +2514,7 @@ bool VMManager::IsSaveStateFileName(const std::string_view path)
 
 bool VMManager::IsDiscFileName(const std::string_view path)
 {
-	static const char* extensions[] = {".iso", ".bin", ".img", ".mdf", ".gz", ".cso", ".zso", ".chd"};
+	static const char* extensions[] = {".iso", ".bin", ".cue", ".img", ".mdf", ".gz", ".cso", ".zso", ".chd"};
 
 	for (const char* test_extension : extensions)
 	{

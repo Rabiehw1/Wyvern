@@ -34,6 +34,7 @@
 #include "wyvern/PerformanceMetrics.h"
 #include "wyvern/SPU2/spu2.h"
 #include "wyvern/VMManager.h"
+#include "wyvern/ps2/BiosTools.h"
 
 #include "common/Assertions.h"
 #include "common/Console.h"
@@ -1416,7 +1417,15 @@ bool QtHost::InitializeConfig()
 			}
 			for (const auto& [key, values] : keys)
 			{
-				if (values.size() == 1)
+				// Arcadia can remap the pad before Wyvern has created keyboard defaults.
+				if (section == "Pad1" && values.size() == 1 && values.front().starts_with("SDL-0/"))
+				{
+					auto bindings = s_base_settings_interface->GetStringList(section.c_str(), key.c_str());
+					std::erase_if(bindings, [](const std::string& binding) { return binding.starts_with("SDL-0/"); });
+					bindings.push_back(values.front());
+					s_base_settings_interface->SetStringList(section.c_str(), key.c_str(), bindings);
+				}
+				else if (values.size() == 1)
 					s_base_settings_interface->SetStringValue(section.c_str(), key.c_str(), values.front().c_str());
 				else
 					s_base_settings_interface->SetStringList(section.c_str(), key.c_str(), values);
@@ -2201,7 +2210,7 @@ void QtHost::PrintCommandLineHelp(const std::string_view progname)
 	std::fprintf(stderr, "  -nofullscreen: Prevents fullscreen mode from triggering if enabled.\n");
 	std::fprintf(stderr, "  -bigpicture: Forces Wyvern to use the Big Picture mode (useful for controller-only and couch play).\n");
 	std::fprintf(stderr, "  -earlyconsolelog: Forces logging of early console messages to console.\n");
-	std::fprintf(stderr, "  -testconfig: Initializes configuration and checks version, then exits.\n");
+	std::fprintf(stderr, "  -testconfig: Checks configuration and automatic BIOS discovery, then exits.\n");
 	std::fprintf(stderr, "  -setupwizard: Forces initial setup wizard to run.\n");
 	std::fprintf(stderr, "  -debugger: Open debugger and break on entry point.\n");
 	std::fprintf(stderr, "  -turbo: Enters turbo (fast forward) mode after starting.\n");
@@ -2584,9 +2593,9 @@ int main(int argc, char* argv[])
 	if (!QtHost::InitializeConfig())
 		return EXIT_FAILURE;
 
-	// Are we just setting up the configuration?
+	// Exercise the same discovery path as the first boot, before opening any windows.
 	if (s_test_config_and_exit)
-		return EXIT_SUCCESS;
+		return IsBIOSAvailable({}) ? EXIT_SUCCESS : EXIT_FAILURE;
 
 	// Remove any previous-version remanants.
 	if (s_cleanup_after_update)

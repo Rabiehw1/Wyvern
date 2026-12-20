@@ -215,8 +215,8 @@ void Pad::SetDefaultControllerConfig(SettingsInterface& si)
 	// Use the automapper to set this up.
 	MapController(si, 0, InputManager::GetGenericBindingMapping("Keyboard"));
 
-	// Wyvern: controller 1 also answers to the first game controller, so a pad works from the first start,
-	// including when Arcadia launches a game. The keyboard bindings stay alongside.
+	// Arcadia assigns the first two SDL devices in order. Pad 2 stays disconnected
+	// until enabled, but already has the complete mapping when the type changes.
 	static constexpr const char* sdl_bindings[][2] = {
 		{"Up", "DPadUp"}, {"Right", "DPadRight"}, {"Down", "DPadDown"}, {"Left", "DPadLeft"},
 		{"Triangle", "FaceNorth"}, {"Circle", "FaceEast"}, {"Cross", "FaceSouth"}, {"Square", "FaceWest"},
@@ -226,9 +226,12 @@ void Pad::SetDefaultControllerConfig(SettingsInterface& si)
 		{"RUp", "-RightY"}, {"RRight", "+RightX"}, {"RDown", "+RightY"}, {"RLeft", "-RightX"},
 		{"LargeMotor", "LargeMotor"}, {"SmallMotor", "SmallMotor"},
 	};
-	const std::string pad1 = GetConfigSection(0);
-	for (const auto& [bind, input] : sdl_bindings)
-		si.AddToStringList(pad1.c_str(), bind, fmt::format("SDL-0/{}", input).c_str());
+	for (u32 port = 0; port < 2; port++)
+	{
+		const std::string section = GetConfigSection(port);
+		for (const auto& [bind, input] : sdl_bindings)
+			si.AddToStringList(section.c_str(), bind, fmt::format("SDL-{}/{}", port, input).c_str());
+	}
 }
 
 void Pad::SetDefaultHotkeyConfig(SettingsInterface& si)

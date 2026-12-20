@@ -178,8 +178,15 @@ static bool LoadBiosVersion(std::FILE* fp, u32& version, std::string& descriptio
 																  "",
 			serial.c_str());
 
-		version = static_cast<u32>(strtol(vermaj, (char**)NULL, 0) << 8);
-		version |= strtol(vermin, (char**)NULL, 0);
+		// ROMVER stores two fixed-width decimal fields, including leading zeroes.
+		for (int i = 0; i < 4; i++)
+		{
+			if (romver[i] < '0' || romver[i] > '9')
+				return false;
+		}
+		const u32 major = (romver[0] - '0') * 10 + (romver[1] - '0');
+		const u32 minor = (romver[2] - '0') * 10 + (romver[3] - '0');
+		version = (major << 8) | minor;
 
 		Console.WriteLn("BIOS Found: %s", description.c_str());
 	}
@@ -260,8 +267,8 @@ static std::string FindBiosImage()
 	Console.WriteLn("Searching for a BIOS image in '%s'...", EmuFolders::Bios.c_str());
 
 	FileSystem::FindResultsArray results;
-	if (!FileSystem::FindFiles(EmuFolders::Bios.c_str(), "*", FILESYSTEM_FIND_FILES, &results))
-		return std::string();
+	// An empty user folder is normal on first launch. Still check the packaged BIOS.
+	FileSystem::FindFiles(EmuFolders::Bios.c_str(), "*", FILESYSTEM_FIND_FILES, &results);
 
 	u32 version, region;
 	std::string description, zone;

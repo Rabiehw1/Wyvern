@@ -14,7 +14,6 @@
 #include "GS.h"
 #include "Host.h"
 #include "INISettingsInterface.h"
-#include "VMManager.h"
 #include "ImGui/FullscreenUI.h"
 #include "ImGui/FullscreenUI_Internal.h"
 #include "ImGui/ImGuiFullscreen.h"
@@ -342,15 +341,20 @@ void FullscreenUI::DrawGameMenu()
 {
 	ImGuiIO& io = ImGui::GetIO();
 	const ImVec2 display = io.DisplaySize;
-	const float scale = std::max(1.0f, ImGuiManager::GetGlobalScale());
+	// Reserve space for all six rows (including Return to library) and the
+	// rule. Ten save slots also fit in this height. Shrink uniformly on small windows.
+	constexpr float tile_units = 1.85f * (34.0f + 4.0f);
+	constexpr float height_units = 2 * 20.0f + (16.0f + 26.0f) * 1.3f + 7.5f * 8.0f + 6 * tile_units;
+	const float scale = std::min({std::max(1.0f, ImGuiManager::GetGlobalScale()),
+		std::max(1.0f, display.y - 17.0f) / height_units, std::max(1.0f, display.x - 16.0f) / 720.0f});
 
-	const float card_width = std::max(1.0f, std::min(720.0f * scale, display.x - 16.0f));
+	const float card_width = 720.0f * scale;
 	const float padding = 20.0f * scale;
 	const float gap = 8.0f * scale;
 	const float title_size = 26.0f * scale;
 	const float caption_size = 16.0f * scale;
 	const float tile_size = 34.0f * scale;
-	const float tile_height = 1.85f * (tile_size + 4.0f * scale);
+	const float tile_height = tile_units * scale;
 	const float list_size = 24.0f * scale;
 	const float list_height = 1.6f * list_size;
 
@@ -551,7 +555,7 @@ void FullscreenUI::DrawGameMenu()
 		const float hint_y = y + list_rows * list_height + gap;
 		dl->AddText(font, list_size * 0.75f, ImVec2(left_x, hint_y), CAPTION,
 			loading ? FSUI_CSTR("A loads the slot. B goes back.") :
-					  FSUI_CSTR("Save states only. Memory card saves stay on the memory card. A, then A again, deletes."));
+					  FSUI_CSTR("A twice deletes a state. Memory card saves are kept."));
 
 		if (accept && !s_slots.empty())
 			chosen = s_list_focus;

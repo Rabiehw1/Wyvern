@@ -79,6 +79,11 @@ bool InputBindingDialog::eventFilter(QObject* watched, QEvent* event)
 	else if (event_type == QEvent::KeyPress)
 	{
 		const QKeyEvent* key_event = static_cast<const QKeyEvent*>(event);
+		if (key_event->key() == Qt::Key_Escape)
+		{
+			stopListeningForInput();
+			return true;
+		}
 		m_new_bindings.push_back(InputManager::MakeHostKeyboardKey(QtUtils::KeyEventToCode(key_event)));
 		return true;
 	}
@@ -289,6 +294,12 @@ void InputBindingDialog::inputManagerHookCallback(InputBindingKey key, float val
 {
 	if (!isListeningForInput())
 		return;
+
+	if (InputManager::IsGameMenuKey(key))
+	{
+		stopListeningForInput();
+		return;
+	}
 
 	float initial_value = value;
 	float min_value = value;

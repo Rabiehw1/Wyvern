@@ -402,12 +402,24 @@ void FullscreenUI::BeginInputBinding(SettingsInterface* bsi, InputBindingInfo::T
 
 	const bool game_settings = IsEditingGameSettings(bsi);
 
-	InputManager::SetHook([game_settings](InputBindingKey key, float value) -> InputInterceptHook::CallbackResult {
+	InputManager::SetHook([game_settings, cancel = std::optional<InputBindingKey>()](
+	                           InputBindingKey key, float value) mutable -> InputInterceptHook::CallbackResult {
 		if (s_input_binding_type == InputBindingInfo::Type::Unknown)
 			return InputInterceptHook::CallbackResult::StopProcessingEvent;
 
 		// holding the settings lock here will protect the input binding list
 		auto lock = Host::GetSettingsLock();
+
+		// Swallow both edges and any chord in progress. The menu hotkey fires on release.
+		if (!cancel && InputManager::IsGameMenuKey(key))
+			cancel = key;
+		if (cancel)
+		{
+			if (cancel->bits != key.bits || value != 0.0f)
+				return InputInterceptHook::CallbackResult::StopProcessingEvent;
+			ClearInputBindingVariables();
+			return InputInterceptHook::CallbackResult::RemoveHookAndStopProcessingEvent;
+		}
 
 		float initial_value = value;
 		float min_value = value;
@@ -1771,16 +1783,31 @@ void FullscreenUI::SwitchToGameSettings(const std::string_view serial, u32 crc)
 
 void FullscreenUI::SwitchToGameSettings()
 {
-	if (s_current_disc_serial.empty() || s_current_disc_crc == 0)
+	if (s_current_disc_crc == 0)
 		return;
 
+	const std::string serial = VMManager::GetSerialForGameSettings();
 	auto lock = GameList::GetLock();
 	const GameList::Entry* entry = GameList::GetEntryForPath(s_current_disc_path.c_str());
 	if (!entry)
 		entry = GameList::GetEntryBySerialAndCRC(s_current_disc_serial.c_str(), s_current_disc_crc);
 
-	if (entry)
+	if (entry && entry->crc == s_current_disc_crc && entry->serial == serial)
+	{
 		SwitchToGameSettings(entry);
+		return;
+	}
+
+	// Arcadia launches games directly, without populating Wyvern's game list.
+	// Use the same profile identity as VMManager::UpdateGameSettingsLayer.
+	GameList::Entry running;
+	running.path = s_current_disc_path;
+	running.title = s_current_game_title;
+	running.serial = serial;
+	running.crc = s_current_disc_crc;
+	if (VMManager::IsElfFileName(running.path))
+		running.type = GameList::EntryType::ELF;
+	SwitchToGameSettings(&running);
 }
 
 void FullscreenUI::SwitchToGameSettings(const std::string& path)
@@ -2318,6 +2345,15 @@ void FullscreenUI::DrawInterfaceSettingsPage()
 	SettingsInterface* bsi = GetEditingSettingsInterface();
 
 	BeginMenuButtons();
+
+	if (VMManager::HasValidVM() && s_current_disc_crc != 0 &&
+		MenuButton(FSUI_ICONSTR(ICON_FA_GAMEPAD, "Game Properties"),
+			FSUI_CSTR("Change patches, cheats and settings for this game only.")))
+	{
+		EndMenuButtons();
+		SwitchToGameSettings();
+		return;
+	}
 
 	MenuHeading(FSUI_CSTR("Appearance"));
 	DrawStringListSetting(bsi, FSUI_ICONSTR(ICON_FA_PAINTBRUSH, "Theme"),

@@ -211,6 +211,9 @@ namespace InputManager
 	/// (axis 0 = horizontal, 1 = vertical, 2 = wheel horizontal, 3 = wheel vertical).
 	InputBindingKey MakePointerAxisKey(u32 index, InputPointerAxis axis);
 
+	/// Escape and Guide are reserved for the game menu, including during capture.
+	bool IsGameMenuKey(InputBindingKey key);
+
 	/// Parses an input binding key string.
 	std::optional<InputBindingKey> ParseInputBindingKey(const std::string_view binding);
 

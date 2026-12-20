@@ -19,6 +19,7 @@
 
 #include "fmt/format.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <memory>
@@ -98,7 +99,7 @@ namespace InputManager
 
 	static bool SplitBinding(const std::string_view binding, std::string_view* source, std::string_view* sub_binding);
 	static void PrettifyInputBindingPart(const std::string_view binding, SmallString& ret, bool& changed, bool use_icons);
-	static std::shared_ptr<InputBinding> AddBinding(const std::string_view binding, const InputEventHandler& handler);
+	static std::shared_ptr<InputBinding> AddBinding(const std::string_view binding, const InputEventHandler& handler, bool menu);
 	// Will also apply SDL2-SDL3 migrations and update the provided section & key
 	static void AddBindings(const std::vector<std::string>& bindings, const InputEventHandler& handler,
 		InputBindingInfo::Type binding_type, SettingsInterface& si, const char* section, const char* key, bool is_profile);
@@ -563,7 +564,16 @@ void InputManager::PrettifyInputBindingPart(const std::string_view binding, Smal
 }
 
 
-std::shared_ptr<InputBinding> InputManager::AddBinding(const std::string_view binding, const InputEventHandler& handler)
+bool InputManager::IsGameMenuKey(InputBindingKey key)
+{
+	if (key.source_type == InputSourceType::Keyboard)
+		return ConvertHostKeyboardStringToCode("Escape") == static_cast<u32>(key.data);
+	if (key.source_subtype != InputSubclass::ControllerButton)
+		return false;
+	return ConvertInputBindingKeyToString(InputBindingInfo::Type::Button, key).ends_with("/Guide");
+}
+
+std::shared_ptr<InputBinding> InputManager::AddBinding(const std::string_view binding, const InputEventHandler& handler, bool menu)
 {
 	std::shared_ptr<InputBinding> ibinding;
 	const std::vector<std::string_view> chord_bindings(SplitChord(binding));
@@ -577,6 +587,10 @@ std::shared_ptr<InputBinding> InputManager::AddBinding(const std::string_view bi
 			ibinding.reset();
 			break;
 		}
+
+		// Ignore older profiles that assign a menu key to a game action or chord.
+		if ((!menu || chord_bindings.size() != 1) && IsGameMenuKey(*key))
+			return {};
 
 		if (!ibinding)
 		{
@@ -614,7 +628,7 @@ void InputManager::AddBindings(const std::vector<std::string>& bindings, const I
 	bool migrate = false;
 	for (const std::string& binding : bindings)
 	{
-		std::shared_ptr<InputBinding> ibinding = AddBinding(binding, handler);
+		std::shared_ptr<InputBinding> ibinding = AddBinding(binding, handler, std::string_view(key) == "OpenPauseMenu");
 		ibindings.push_back(ibinding);
 
 		if (ibinding)
@@ -868,7 +882,15 @@ void InputManager::AddHotkeyBindings(SettingsInterface& si, bool is_profile)
 	{
 		for (const HotkeyInfo* hotkey = hotkey_list; hotkey->name != nullptr; hotkey++)
 		{
-			const std::vector<std::string> bindings(si.GetStringList("Hotkeys", hotkey->name));
+			std::vector<std::string> bindings(si.GetStringList("Hotkeys", hotkey->name));
+			if (std::string_view(hotkey->name) == "OpenPauseMenu")
+			{
+				for (const char* reserved : {"Keyboard/Escape", "SDL-0/Guide", "SDL-1/Guide"})
+				{
+					if (std::find(bindings.begin(), bindings.end(), reserved) == bindings.end())
+						bindings.emplace_back(reserved);
+				}
+			}
 			if (bindings.empty())
 				continue;
 
