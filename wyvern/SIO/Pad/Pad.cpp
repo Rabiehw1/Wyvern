@@ -214,6 +214,21 @@ void Pad::SetDefaultControllerConfig(SettingsInterface& si)
 	// Wyvern Controller Settings - Controller 1 / Controller 2 / ...
 	// Use the automapper to set this up.
 	MapController(si, 0, InputManager::GetGenericBindingMapping("Keyboard"));
+
+	// Wyvern: controller 1 also answers to the first game controller, so a pad works from the first start,
+	// including when Arcadia launches a game. The keyboard bindings stay alongside.
+	static constexpr const char* sdl_bindings[][2] = {
+		{"Up", "DPadUp"}, {"Right", "DPadRight"}, {"Down", "DPadDown"}, {"Left", "DPadLeft"},
+		{"Triangle", "FaceNorth"}, {"Circle", "FaceEast"}, {"Cross", "FaceSouth"}, {"Square", "FaceWest"},
+		{"Select", "Back"}, {"Start", "Start"}, {"L1", "LeftShoulder"}, {"L2", "+LeftTrigger"},
+		{"R1", "RightShoulder"}, {"R2", "+RightTrigger"}, {"L3", "LeftStick"}, {"R3", "RightStick"},
+		{"LUp", "-LeftY"}, {"LRight", "+LeftX"}, {"LDown", "+LeftY"}, {"LLeft", "-LeftX"},
+		{"RUp", "-RightY"}, {"RRight", "+RightX"}, {"RDown", "+RightY"}, {"RLeft", "-RightX"},
+		{"LargeMotor", "LargeMotor"}, {"SmallMotor", "SmallMotor"},
+	};
+	const std::string pad1 = GetConfigSection(0);
+	for (const auto& [bind, input] : sdl_bindings)
+		si.AddToStringList(pad1.c_str(), bind, fmt::format("SDL-0/{}", input).c_str());
 }
 
 void Pad::SetDefaultHotkeyConfig(SettingsInterface& si)
@@ -262,7 +277,8 @@ void Pad::SetDefaultHotkeyConfig(SettingsInterface& si)
 	//	si.SetStringValue("Hotkeys", "IncreaseSpeed", "Keyboard"); TBD
 	//  si.SetStringValue("Hotkeys", "ResetVM", "Keyboard"); TBD
 	//  si.SetStringValue("Hotkeys", "ShutdownVM", "Keyboard"); TBD
-	si.SetStringValue("Hotkeys", "OpenPauseMenu", "Keyboard/Escape");
+	// Wyvern: Escape and the controller's Guide button open the game menu.
+	si.SetStringList("Hotkeys", "OpenPauseMenu", {"Keyboard/Escape", "SDL-0/Guide"});
 	si.SetStringValue("Hotkeys", "ToggleFrameLimit", "Keyboard/F4");
 	si.SetStringValue("Hotkeys", "TogglePause", "Keyboard/Space");
 	si.SetStringValue("Hotkeys", "ToggleSlowMotion", "Keyboard/Shift & Keyboard/Backtab");

@@ -538,11 +538,27 @@ void FullscreenUI::OpenPauseMenu()
 	}
 
 	MTGS::RunOnGSThread([]() {
-		if (!ImGuiManager::InitializeFullscreenUI() || s_current_main_window != MainWindowType::None)
+		if (!ImGuiManager::InitializeFullscreenUI())
+			return;
+
+		// Wyvern: Guide (or Escape) while the game menu is open goes back a page, or closes the menu.
+		// From the settings the menu opened, it returns to the menu.
+		if (s_current_main_window == MainWindowType::PauseMenu)
+		{
+			RequestGameMenuBack();
+			return;
+		}
+		if (s_current_main_window == MainWindowType::Settings && s_pause_menu_was_open)
+		{
+			ReturnToPreviousWindow();
+			return;
+		}
+		if (s_current_main_window != MainWindowType::None)
 			return;
 
 		PauseForMenuOpen(true);
 		ForceKeyNavEnabled();
+		ResetGameMenu();
 		s_current_main_window = MainWindowType::PauseMenu;
 		s_current_pause_submenu = PauseSubMenu::None;
 		QueueResetFocus(FocusResetType::WindowChanged);
@@ -676,7 +692,8 @@ void FullscreenUI::Render()
 			DrawSettingsWindow();
 			break;
 		case MainWindowType::PauseMenu:
-			DrawPauseMenu(s_current_main_window);
+			// Wyvern: the Arcadia game menu replaces the pause menu.
+			DrawGameMenu();
 			break;
 		case MainWindowType::Achievements:
 			Achievements::DrawAchievementsWindow();

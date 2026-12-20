@@ -292,6 +292,19 @@ void INISettingsInterface::RemoveSection(const char* section)
 	m_ini.Delete(section, nullptr);
 }
 
+std::vector<std::string> INISettingsInterface::GetSectionList() const
+{
+	std::list<CSimpleIniA::Entry> entries;
+	m_ini.GetAllSections(entries);
+	entries.sort(CSimpleIniA::Entry::LoadOrder());
+
+	std::vector<std::string> sections;
+	sections.reserve(entries.size());
+	for (const CSimpleIniA::Entry& entry : entries)
+		sections.emplace_back(entry.pItem);
+	return sections;
+}
+
 void INISettingsInterface::RemoveEmptySections()
 {
 	std::list<CSimpleIniA::Entry> entries;

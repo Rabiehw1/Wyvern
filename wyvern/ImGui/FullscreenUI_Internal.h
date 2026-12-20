@@ -244,6 +244,11 @@ namespace FullscreenUI
 	void DrawStartGameWindow();
 	void DrawExitWindow();
 	void DrawPauseMenu(MainWindowType type);
+
+	// The Arcadia game menu (FullscreenUI_GameMenu.cpp), drawn in place of the pause menu.
+	void DrawGameMenu();
+	void ResetGameMenu();
+	void RequestGameMenuBack();
 	void ExitFullscreenAndOpenURL(const std::string_view url);
 	void CopyTextToClipboard(std::string title, const std::string_view text);
 	void DrawAboutWindow();

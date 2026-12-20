@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Achievements.h"
+#include "Arcadia.h"
 #include "BuildVersion.h"
 #include "CDVD/CDVD.h"
 #include "CDVD/IsoReader.h"
@@ -214,7 +215,7 @@ extern R5900cpu GSDumpReplayerCpu;
 
 bool VMManager::PerformEarlyHardwareChecks(const char** error)
 {
-#define COMMON_DOWNLOAD_MESSAGE "Wyvern builds can be downloaded from https://github.com/rabiehw1/wyvern/releases"
+#define COMMON_DOWNLOAD_MESSAGE "Wyvern builds can be downloaded from https://github.com/Rabiehw1/Wyvern/releases"
 
 #if defined(ARCH_X86)
 	// On Windows, this gets called as a global object constructor, before any of our objects are constructed.
@@ -528,7 +529,8 @@ void VMManager::UpdateLoggingSettings(SettingsInterface& si)
 	// Set the output level if file logging or trace logs have changed.
 	if (file_logging_enabled != Log::IsFileOutputEnabled() || (EmuConfig.Trace.Enabled && Log::GetMaxLevel() < LOGLEVEL_TRACE))
 	{
-		std::string path = Path::Combine(EmuFolders::Logs, "emulog.txt");
+		// Wyvern: wyvern.log, with the previous run's log kept as wyvern.prev.log.
+		std::string path = Arcadia::PrepareLogFile(EmuFolders::Logs);
 		Log::SetFileOutputLevel(file_logging_enabled ? EmuConfig.Trace.Enabled ? LOGLEVEL_TRACE : level : LOGLEVEL_NONE, std::move(path));
 	}
 }
@@ -1363,7 +1365,27 @@ void VMManager::InitializeAsync(
 	done_callback(result, error);
 }
 
+namespace VMManager
+{
+	static VMBootResult InitializeVM(const VMBootParameters& boot_params, Error* error);
+}
+
 VMBootResult VMManager::Initialize(const VMBootParameters& boot_params, Error* error)
+{
+	// Wyvern: record the session in last-session.json, the report Arcadia shows under each console.
+	Error local_error;
+	if (!error)
+		error = &local_error;
+
+	const VMBootResult result = InitializeVM(boot_params, error);
+	if (result == VMBootResult::StartupSuccess)
+		Arcadia::BeginSession(boot_params.filename);
+	else if (result == VMBootResult::StartupFailure)
+		Arcadia::EndSession("failed", error->GetDescription());
+	return result;
+}
+
+VMBootResult VMManager::InitializeVM(const VMBootParameters& boot_params, Error* error)
 {
 	const Common::Timer init_timer;
 	if (s_state.load(std::memory_order_acquire) != VMState::Shutdown)
@@ -1695,6 +1717,7 @@ void VMManager::Shutdown(bool save_resume_state)
 	// we'll probably already be stopping (this is how Qt calls shutdown),
 	// but just in case, so any of the stuff we call here knows we don't have a valid VM.
 	s_state.store(VMState::Stopping, std::memory_order_release);
+	Arcadia::EndSession("exited");
 
 	SetTimerResolutionIncreased(false);
 

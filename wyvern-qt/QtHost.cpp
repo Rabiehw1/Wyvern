@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
+#include "wyvern/Arcadia.h"
 #include "AutoUpdaterDialog.h"
 #include "Debugger/DebuggerWindow.h"
 #include "DisplayWidget.h"
@@ -54,12 +55,13 @@
 
 #include "fmt/format.h"
 
+#include <algorithm>
 #include <cmath>
 #include <csignal>
 
 static constexpr u32 SETTINGS_SAVE_DELAY = 1000;
 static constexpr const char* RUNTIME_RESOURCES_URL =
-	"https://github.com/rabiehw1/wyvern/releases/download/runtime-resources/";
+	"https://github.com/Rabiehw1/Wyvern/releases/download/runtime-resources/";
 
 EmuThread* g_emu_thread = nullptr;
 
@@ -94,6 +96,7 @@ static bool s_start_big_picture_mode = false;
 static bool s_start_fullscreen = false;
 static bool s_test_config_and_exit = false;
 static bool s_run_setup_wizard = false;
+static bool s_list_settings_and_exit = false;
 static bool s_cleanup_after_update = false;
 static bool s_boot_and_debug = false;
 static std::atomic_int s_vm_locked_with_dialog = 0;
@@ -1371,10 +1374,21 @@ bool QtHost::InitializeConfig()
 
 	s_base_settings_interface = std::make_unique<INISettingsInterface>(std::move(path));
 	Host::Internal::SetBaseSettingsLayer(s_base_settings_interface.get());
-	if (!settings_exists || !s_base_settings_interface->Load() || !VMManager::Internal::CheckSettingsVersion())
+	const bool settings_loaded = settings_exists && s_base_settings_interface->Load();
+	if (!settings_loaded || !VMManager::Internal::CheckSettingsVersion())
 	{
+		// Wyvern: a settings file with no version was written by Arcadia (its "initial_files") with only a few
+		// values, such as full screen. Fill in every default around those values, instead of asking to reset.
+		const bool seeded = settings_loaded && !s_base_settings_interface->ContainsValue("UI", "SettingsVersion");
+		std::vector<std::pair<std::string, std::vector<std::pair<std::string, std::string>>>> seed;
+		if (seeded)
+		{
+			for (const std::string& section : s_base_settings_interface->GetSectionList())
+				seed.emplace_back(section, s_base_settings_interface->GetKeyValueList(section.c_str()));
+		}
+
 		// If the config file doesn't exist, assume this is a new install and don't prompt to overwrite.
-		if (FileSystem::FileExists(s_base_settings_interface->GetFileName().c_str()) &&
+		if (!seeded && FileSystem::FileExists(s_base_settings_interface->GetFileName().c_str()) &&
 			QMessageBox::question(nullptr, QStringLiteral("Wyvern"),
 				QStringLiteral("Settings failed to load, or are the incorrect version. Clicking Yes will reset all settings to defaults. "
 							   "Do you want to continue?")) != QMessageBox::Yes)
@@ -1386,6 +1400,28 @@ bool QtHost::InitializeConfig()
 
 		// Flag for running the setup wizard if this is our first run. We want to run it next time if they don't finish it.
 		s_base_settings_interface->SetBoolValue("UI", "SetupWizardIncomplete", true);
+
+		// Put back the values Arcadia wrote. A key listed more than once (a binding with several inputs) stays a list.
+		for (const auto& [section, entries] : seed)
+		{
+			std::vector<std::pair<std::string, std::vector<std::string>>> keys;
+			for (const std::pair<std::string, std::string>& entry : entries)
+			{
+				const std::string& name = entry.first;
+				auto it = std::find_if(keys.begin(), keys.end(), [&name](const auto& k) { return k.first == name; });
+				if (it == keys.end())
+					keys.emplace_back(name, std::vector<std::string>{entry.second});
+				else
+					it->second.push_back(entry.second);
+			}
+			for (const auto& [key, values] : keys)
+			{
+				if (values.size() == 1)
+					s_base_settings_interface->SetStringValue(section.c_str(), key.c_str(), values.front().c_str());
+				else
+					s_base_settings_interface->SetStringList(section.c_str(), key.c_str(), values);
+			}
+		}
 
 		// Make sure we can actually save the config, and the user doesn't have some permission issue.
 		if (!s_base_settings_interface->Save(&error))
@@ -2133,7 +2169,7 @@ void QtHost::PrintCommandLineVersion()
 {
 	InitializeEarlyConsole();
 	std::fprintf(stderr, "%s\n", (GetAppNameAndVersion() + GetAppConfigSuffix()).toUtf8().constData());
-	std::fprintf(stderr, "https://github.com/rabiehw1/wyvern\n");
+	std::fprintf(stderr, "https://github.com/Rabiehw1/Wyvern\n");
 	std::fprintf(stderr, "\n");
 }
 
@@ -2148,6 +2184,9 @@ void QtHost::PrintCommandLineHelp(const std::string_view progname)
 	std::fprintf(stderr, "  -nogui: Hides main window while running (implies batch mode).\n");
 	std::fprintf(stderr, "  -portable: Force enable portable mode to store data in local Wyvern path instead of the default configuration path. Overrides '-datapath'.\n");
 	std::fprintf(stderr, "  -datapath <path>: Specify the directory to be used for all application data.\n");
+	std::fprintf(stderr, "  -config_path <path>: Keeps settings and saves directly in this folder (used by Arcadia).\n");
+	std::fprintf(stderr, "  -logs_path <path>: Writes wyvern.log and last-session.json in this folder (used by Arcadia).\n");
+	std::fprintf(stderr, "  --list-settings: Prints the settings catalogue as JSON and exits.\n");
 	std::fprintf(stderr, "  -elf <file>: Overrides the boot ELF with the specified filename.\n");
 	std::fprintf(stderr, "  -gameargs <string>: Passes the specified quoted space-delimited string of launch arguments.\n");
 	std::fprintf(stderr, "  -gamecfg <file>: Overrides the game settings with the ones in the specified INI file.\n");
@@ -2225,6 +2264,23 @@ bool QtHost::ParseCommandLineOptions(const QStringList& args, std::shared_ptr<VM
 			else if (CHECK_ARG(QStringLiteral("-portable")))
 			{
 				EmuConfig.IsPortableMode = true;
+				continue;
+			}
+			else if (CHECK_ARG_PARAM(QStringLiteral("-config_path")))
+			{
+				// Arcadia: keep settings and saves directly in this folder.
+				Arcadia::SetDataPath((++it)->toStdString());
+				continue;
+			}
+			else if (CHECK_ARG_PARAM(QStringLiteral("-logs_path")))
+			{
+				// Arcadia: write wyvern.log and last-session.json in this folder.
+				Arcadia::SetLogsPath((++it)->toStdString());
+				continue;
+			}
+			else if (CHECK_ARG(QStringLiteral("--list-settings")))
+			{
+				s_list_settings_and_exit = true;
 				continue;
 			}
 			else if (CHECK_ARG_PARAM(QStringLiteral("-datapath")))
@@ -2361,6 +2417,15 @@ bool QtHost::ParseCommandLineOptions(const QStringList& args, std::shared_ptr<VM
 			AutoBoot(autoboot)->filename += ' ';
 
 		AutoBoot(autoboot)->filename += it->toStdString();
+	}
+
+	// Arcadia gave its data folder and named a game: play it without Wyvern's main window, and exit
+	// when the game is closed, which returns the player to Arcadia's library.
+	if (!Arcadia::GetDataPath().empty() && autoboot && (!autoboot->filename.empty() || !autoboot->elf_override.empty()))
+	{
+		Arcadia::SetStartedByArcadia(true);
+		s_batch_mode = true;
+		s_nogui_mode = true;
 	}
 
 	// check autoboot parameters, if we set something like fullscreen without a bios
@@ -2505,6 +2570,15 @@ int main(int argc, char* argv[])
 	std::shared_ptr<VMBootParameters> autoboot;
 	if (!QtHost::ParseCommandLineOptions(app.arguments(), autoboot))
 		return EXIT_FAILURE;
+
+	// Print the settings catalogue for Arcadia, with no window and no game.
+	if (s_list_settings_and_exit)
+	{
+		EmuFolders::SetAppRoot();
+		if (!EmuFolders::SetResourcesDirectory())
+			return EXIT_FAILURE;
+		return Arcadia::PrintSettingsCatalogue(EmuFolders::Resources) ? EXIT_SUCCESS : EXIT_FAILURE;
+	}
 
 	// Bail out if we can't find any config.
 	if (!QtHost::InitializeConfig())

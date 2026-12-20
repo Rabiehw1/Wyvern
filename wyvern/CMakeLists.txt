@@ -64,6 +64,7 @@ endif()
 # Main wyvern source
 set(wyvernSources
 	Achievements.cpp
+	Arcadia.cpp
 	BuildVersion.cpp
 	Cache.cpp
 	COP0.cpp
@@ -151,6 +152,7 @@ set(wyvernSources
 # Main wyvern header
 set(wyvernHeaders
 	Achievements.h
+	Arcadia.h
 	BuildVersion.h
 	Cache.h
 	Common.h
@@ -851,6 +853,7 @@ set(wyvernHostHeaders
 set(wyvernImGuiSources
 	ImGui/FullscreenUI.cpp
 	ImGui/FullscreenUI_Settings.cpp
+	ImGui/FullscreenUI_GameMenu.cpp
 	ImGui/ImGuiFullscreen.cpp
 	ImGui/ImGuiManager.cpp
 	ImGui/ImGuiOverlays.cpp

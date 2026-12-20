@@ -1343,6 +1343,9 @@
     <ClCompile Include="Achievements.cpp">
       <Filter>Tools</Filter>
     </ClCompile>
+    <ClCompile Include="Arcadia.cpp">
+      <Filter>Tools</Filter>
+    </ClCompile>
     <ClCompile Include="Hotkeys.cpp">
       <Filter>Misc</Filter>
     </ClCompile>
@@ -1362,6 +1365,9 @@
       <Filter>Misc\ImGui</Filter>
     </ClCompile>
     <ClCompile Include="ImGui\FullscreenUI_Settings.cpp">
+      <Filter>Misc\ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="ImGui\FullscreenUI_GameMenu.cpp">
       <Filter>Misc\ImGui</Filter>
     </ClCompile>
     <ClCompile Include="ImGui\ImGuiFullscreen.cpp">
@@ -2248,6 +2254,9 @@
       <Filter>System\Ps2\EmotionEngine\Hardware</Filter>
     </ClInclude>
     <ClInclude Include="Achievements.h">
+      <Filter>Misc</Filter>
+    </ClInclude>
+    <ClInclude Include="Arcadia.h">
       <Filter>Misc</Filter>
     </ClInclude>
     <ClInclude Include="Input\InputManager.h">

@@ -51,6 +51,9 @@ public:
 	bool AddToStringList(const char* section, const char* key, const char* item) override;
 
 	std::vector<std::pair<std::string, std::string>> GetKeyValueList(const char* section) const override;
+
+	/// Every section in the file, in the order they were loaded.
+	std::vector<std::string> GetSectionList() const;
 	void SetKeyValueList(const char* section, const std::vector<std::pair<std::string, std::string>>& items) override;
 
 	// default parameter overloads

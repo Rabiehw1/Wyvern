@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
+#include "Arcadia.h"
 #include "common/CocoaTools.h"
 #include "common/FileSystem.h"
 #include "common/Path.h"
@@ -2225,8 +2226,13 @@ std::string EmuFolders::GetPortableModePath()
 
 bool EmuFolders::SetDataDirectory(Error* error)
 {
-	// Portable mode has the absolute priority.
-	if (!ShouldUsePortableMode())
+	// Wyvern: the folder Arcadia gives with -config_path has the absolute priority, and is used as it is.
+	if (!Arcadia::GetDataPath().empty())
+	{
+		DataRoot = Path::RealPath(Arcadia::GetDataPath());
+	}
+	// Portable mode has the next priority.
+	else if (!ShouldUsePortableMode())
 	{
 		// Also check if the user has overriden the DataRoot path.
 		if (EmuConfig.CustomDataPath.empty())
@@ -2333,6 +2339,8 @@ void EmuFolders::LoadConfig(SettingsInterface& si)
 	Savestates = LoadPathFromSettings(si, DataRoot, "Savestates", "sstates");
 	MemoryCards = LoadPathFromSettings(si, DataRoot, "MemoryCards", "memcards");
 	Logs = LoadPathFromSettings(si, DataRoot, "Logs", "logs");
+	if (!Arcadia::GetLogsPath().empty())
+		Logs = Arcadia::GetLogsPath(); // -logs_path from Arcadia
 	Cheats = LoadPathFromSettings(si, DataRoot, "Cheats", "cheats");
 	Patches = LoadPathFromSettings(si, DataRoot, "Patches", "patches");
 	Covers = LoadPathFromSettings(si, DataRoot, "Covers", "covers");
