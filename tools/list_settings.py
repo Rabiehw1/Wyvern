@@ -128,6 +128,9 @@ def load_sources():
 
 def find_array(sources, name):
     bare = name.split("::")[-1]
+    # Lists filtered at run time ("s_shown_...") come from the full list ("s_...").
+    if bare.startswith("s_shown_"):
+        bare = "s_" + bare[len("s_shown_"):]
     pattern = re.compile(r"\b%s\s*\[[^\]]*\]\s*=\s*\{" % re.escape(bare))
     for text in sources.values():
         m = pattern.search(text)
@@ -308,6 +311,15 @@ def main():
             continue
         seen.add(ident)
         entry.setdefault("choices", [])
+        # A default written differently from its choice ("1.000000" for "1") takes the choice's spelling.
+        if entry["kind"] == "enum" and str(entry["default"]) not in entry["choices"]:
+            for choice in entry["choices"]:
+                try:
+                    if float(choice) == float(entry["default"]):
+                        entry["default"] = choice
+                        break
+                except ValueError:
+                    pass
         catalogue.append({"section": entry["section"], "key": entry["key"], "kind": entry["kind"],
                           "default": entry["default"], "choices": entry["choices"], "title": entry["title"],
                           "page": page, "group": group, "hint": entry["hint"]})
