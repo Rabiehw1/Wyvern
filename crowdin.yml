@@ -1,5 +1,0 @@
-pull_request_title: 'translations: Syncing Crowdin translations'
-commit_message: '[ci skip]'
-files:
-  - source: wyvern-qt/Translations/wyvern-qt_en.ts
-    translation: /wyvern-qt/Translations/wyvern-qt_%locale%.ts

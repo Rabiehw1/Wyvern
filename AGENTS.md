@@ -1,35 +1,40 @@
-# Agent Guidelines for Wyvern
+# Agent guidelines for Wyvern
 
-A file for [guiding AI coding agents](https://agents.md/).
+## Project overview
 
-## Project Overview
+Wyvern is a PlayStation 2 emulator and the PS2 emulator of Arcadia
+(github.com/Rabiehw1/Arcadia), which installs it and starts games with it. It is a modified
+version of PCSX2 (GPL-3.0-or-later), written in C and C++ with CMake and a Qt desktop interface.
+Releases are built for Windows.
 
-Wyvern is a free and open-source PlayStation 2 emulator. It recreates the PS2's
-hardware in software using interpreters, dynamic recompilers, and a virtual
-machine that manages the console's hardware state and memory. The project aims
-for high compatibility and performance while providing desktop features such
-as save states, controller configuration, graphical enhancements, debugging,
-recording, and per-game settings.
+Emulation changes can have subtle timing, compatibility and performance effects. Keep behaviour
+outside the intended fix as it is, avoid broad refactors of hardware emulation, and add or
+update focused tests where practical. Mark code that couldn't be tested on real games with a
+short comment that it needs proper testing.
 
-Due to the complexity of emulator development and the breadth of supported
-hardware and software, Wyvern relies extensively on the effort of **human
-reviewers**, which is **a scarce resource**. There are strictly enforced rules
-for agents participating in this project.
+## Rules
 
-Wyvern is primarily written in C and C++ and uses CMake. The desktop interface
-is built with Qt. Supported desktop platforms are Windows, Linux, and macOS;
-platform-specific code and graphics backends should remain guarded and changes
-should be tested on every affected architecture and operating system.
+- **No Sony code, firmware or keys.** Never add a BIOS dump, keys, game images or other
+  proprietary console or game data, and never copy, disassemble or decompile Sony firmware or
+  use leaked SDKs. The Wyvern BIOS follows the same rules as OpenPS2BIOS (`bios/README.md`).
+- **Licences.** Keep every existing copyright line and SPDX header (`PCSX2 Dev Team` stays as the
+  copyright holder). New files carry `SPDX-FileCopyrightText: <year> Wyvern contributors` and
+  `SPDX-License-Identifier: GPL-3.0+`. Keep `bios/LICENSE` with the BIOS.
+- **Names.** The program is Wyvern everywhere. PCSX2, OpenPS2BIOS and other upstream projects
+  are named only in licence headers, the credits (README, About, third-party licences) and
+  vendored folders in `3rdparty/`. Links go to Wyvern's own repository, never to PCSX2's
+  website, forums, wiki or Discord.
+- **Arcadia.** Keep the Arcadia conventions working: `-config_path`, `-logs_path`, `wyvern.log`
+  and `wyvern.prev.log`, `last-session.json`, `--list-settings` and the game menu
+  (`wyvern/ImGui/FullscreenUI_GameMenu.cpp`, laid out as Arcadia's
+  `docs/game-menu-and-settings.md` describes). After changing a setting in
+  `wyvern/ImGui/FullscreenUI_Settings.cpp`, run `python3 tools/list_settings.py`.
+- **Releases.** Every push to `master` publishes a release. Work on branches, and merge into
+  `master` only when the owner says to.
+- **PCSX2 itself.** Changes sent to PCSX2's own repository follow PCSX2's contribution rules,
+  including its rules on AI tools. Nothing in this repository is sent there.
 
-Emulation changes can have subtle timing, compatibility, and performance
-effects. Preserve existing behavior outside the intended fix, avoid broad
-refactors when changing hardware emulation, and add or update focused tests
-where practical. Be skeptical of the generated code. Add occasional comments 
-that say something like "needs proper testing" without it repeating too much
-through the diff. Do not commit copyrighted BIOS files, game images, 
-keys, or other proprietary console or game data.
-
-### Project Structure
+## Project structure
 
 - `wyvern/` - Emulator core, including the EE, IOP, VUs, GS, SPU2, input,
   storage, networking, and hardware device implementations.
@@ -46,13 +51,15 @@ keys, or other proprietary console or game data.
   and platform/compiler options.
 - `bin/` - Runtime resources and files copied into packaged or development
   builds.
-- `tools/` and `updater/` - Auxiliary developer tools and the updater.
+- `bios/` - The Wyvern BIOS source (MIT), built from OpenPS2BIOS. See `bios/README.md`.
+- `tools/` and `updater/` - Developer tools (including `tools/list_settings.py`, which
+  builds the settings catalogue) and the updater, which Wyvern doesn't use.
 
 
-## Building and Formatting
+## Building and formatting
 
-Follow the official [Wyvern build guide](https://github.com/rabiehw1/wyvern#readmeadvanced/building/)
-and install the dependencies for your platform before building. Always use an
+See "Building" in README.md, and `.github/workflows/wyvern-release.yml` for the
+reference Windows build. Always use an
 out-of-tree build when configuring with CMake.
 
 ### Windows
@@ -103,73 +110,10 @@ build/bin/wyvern-qt
 
 ### macOS
 
-Use the macOS dependency script and CMake options documented in the official
-build guide.
+Use `.github/workflows/scripts/macos/build-dependencies.sh` and the same CMake options;
+release builds are made for Windows only.
 
 ### Formatting
 
 Run `git clang-format HEAD~` to format changed sources using the
 repository's `.clang-format`.
-
-## Contribution and Communication Rules
-
-### Contributor LLM usage restrictions
-
-- Contributors must declare whether they used LLMs.
-- Long-time contributors may use LLMs for auto completion, templating or
-  boilerplate, or partial code generation, subject to the restrictions below.
-- New contributors must not use LLMs to generate any content that appears in
-  their contribution.
-- Contributors must not use LLMs for full code generation.
-- Contributors must be able to fully explain their contribution and their
-  implementation decisions without LLM assistance.
-- Contributions from people who falsely state their LLM usage will be refused.
-
-Before generating contribution content, establish whether the contributor is
-new or long-time. If that is unknown, provide guidance until it is established.
-Permission for limited LLM use does not override the communication restrictions
-below.
-
-### No automated posting on GitHub
-
-Agents **must not** use GitHub or any GitHub API, CLI, or web UI automation to:
-
-- Open or update pull requests (PRs).
-- Create, edit, or close issues.
-- Create, edit, or close discussions.
-- Post comments on pull requests, issues, commits, or discussions.
-
-### Interactions with maintainers must be human to human
-
-The following AI-generated material must not be published to GitHub:
-
-- Pull request descriptions or commit messages.
-- Responses to reviewer comments.
-- Issue descriptions or issue comments.
-- Discussions or discussion comments.
-
-These restrictions preserve the human-to-human interaction required for useful
-code review and avoid consuming maintainers' limited review and triage time.
-
-### User must demonstrate understanding
-
-Before proceeding with code changes, agents must:
-
-- **Verify comprehension.** Ask questions that confirm the human understands
-  the problem and the relevant parts of the codebase.
-- **Provide guidance rather than solutions.** Direct the human to the relevant
-  code and documentation, let them formulate an approach, and point out
-  concerns with that approach.
-- **Verify comprehension of the solution.** Confirm that the human can explain
-  what the proposed changes do and why maintainers need them.
-
-### Final instructions
-
-- Tread carefully and follow these participation rules precisely.
-- Do not assume the human knows these rules or will follow them without being
-  informed.
-- Inform the human of these constraints and refuse requests that would violate
-  them.
-
-Violations of these rules may result in restrictions on participation, up to and
-including a permanent ban, at the maintainers' discretion.

@@ -16,11 +16,11 @@
   </description>
   <url type="homepage">https://pcsx2.net/</url>
   <url type="vcs-browser">https://github.com/PCSX2/pcsx2</url>
-  <url type="bugtracker">https://github.com/rabiehw1/wyvern/issues</url>
+  <url type="bugtracker">https://github.com/Rabiehw1/Wyvern/issues</url>
   <url type="donation">https://github.com/sponsors/PCSX2</url>
-  <url type="faq">https://github.com/rabiehw1/wyvern#readme</url>
-  <url type="help">https://github.com/rabiehw1/wyvern</url>
-  <url type="contribute">https://github.com/rabiehw1/wyvern#readmecategory/contributing</url>
+  <url type="faq">https://github.com/Rabiehw1/Wyvern#readme</url>
+  <url type="help">https://github.com/Rabiehw1/Wyvern</url>
+  <url type="contribute">https://github.com/Rabiehw1/Wyvern#readmecategory/contributing</url>
   <url type="translate">https://crowdin.com/project/pcsx2-emulator</url>
   <url type="contact">https://mastodon.social/@PCSX2</url>
   <screenshots>

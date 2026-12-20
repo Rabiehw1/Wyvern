@@ -413,7 +413,7 @@ END_HOTKEY_LIST()
 static void PrintCommandLineVersion()
 {
 	std::fprintf(stderr, "Wyvern GS Runner Version %s\n", GIT_REV);
-	std::fprintf(stderr, "https://github.com/rabiehw1/wyvern\n");
+	std::fprintf(stderr, "https://github.com/Rabiehw1/Wyvern\n");
 	std::fprintf(stderr, "\n");
 }
 

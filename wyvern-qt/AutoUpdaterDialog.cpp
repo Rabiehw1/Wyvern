@@ -64,7 +64,7 @@ static constexpr u32 HTTP_POLL_INTERVAL = 10;
 #endif
 
 #define LATEST_RELEASE_URL "" // Wyvern has no update server; see isSupported().
-#define CHANGES_URL "https://api.github.com/repos/rabiehw1/wyvern/compare/%1...%2"
+#define CHANGES_URL "https://api.github.com/repos/Rabiehw1/Wyvern/compare/%1...%2"
 
 // Available release channels.
 static const char* UPDATE_TAGS[] = {"stable", "nightly"};

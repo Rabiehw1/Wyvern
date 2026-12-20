@@ -1,0 +1,248 @@
+name: Wyvern release
+
+# Every push to master is a release, tagged v<series>.<n> (series in .github/release-series), with the
+# manifest.json Arcadia reads. Pushes to other branches build and test the same package without publishing.
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wyvern-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Next version
+        id: next
+        shell: bash
+        run: |
+          set -euo pipefail
+          series=$(tr -d ' \r\n' < .github/release-series)
+          [[ "$series" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "bad release series '$series'"; exit 1; }
+          git fetch --tags --force --quiet
+          last=$(git tag --list "v${series}.*" | sed -n "s/^v${series//./\\.}\.\([0-9]\+\)$/\1/p" | sort -n | tail -1)
+          n=$(( ${last:-0} + 1 ))
+          echo "version=${series}.${n}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${series}.${n}" >> "$GITHUB_OUTPUT"
+          echo "Next release: v${series}.${n}"
+
+  bios:
+    name: Wyvern BIOS
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install LLVM 23
+        shell: bash
+        run: |
+          set -euo pipefail
+          wget -q https://apt.llvm.org/llvm.sh
+          sudo bash llvm.sh 23
+      - name: Build the BIOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -C bios -j"$(nproc)" CC=clang-23 LD=ld.lld-23 OBJCOPY=llvm-objcopy-23
+          size=$(stat -c %s bios/build/WyvernBIOS.bin)
+          test "$size" -eq 4194304 || { echo "Wyvern BIOS is $size bytes, expected 4 MiB"; exit 1; }
+          strings bios/build/WyvernBIOS.bin | grep -q "Wyvern BIOS"
+          mkdir -p out && cp bios/build/WyvernBIOS.bin out/wyvern-bios.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wyvern-bios
+          path: out/wyvern-bios.bin
+
+  catalogue:
+    name: Settings catalogue
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the catalogue matches the settings
+        run: python3 tools/list_settings.py --check
+
+  deps:
+    name: Dependencies
+    uses: ./.github/workflows/windows_deps_build.yml
+
+  windows:
+    name: Windows x64
+    needs: [version, bios, catalogue, deps]
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 120
+    env:
+      POWERSHELL_TELEMETRY_OPTOUT: 1
+    outputs:
+      package: ${{ steps.package.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The build takes its version from a tag on HEAD; the release creates the real tag later.
+      - name: Tag the build
+        shell: bash
+        run: git tag "${{ needs.version.outputs.tag }}"
+
+      - name: Locate vcvars
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`call vswhere -latest -property installationPath`) do set "VSINSTPATH=%%i"
+          echo VCVARSPATH=%VSINSTPATH%\VC\Auxiliary\Build\vcvars64.bat>>%GITHUB_ENV%
+
+      - name: Restore dependencies
+        uses: actions/cache@v6
+        with:
+          fail-on-cache-miss: true
+          path: deps
+          key: windows-2025-vs2026 x64 deps ${{ hashFiles('.github/workflows/scripts/windows/build-dependencies.bat', '.github/workflows/scripts/common/*.patch') }}
+
+      # Game patches (widescreen, no-interlace) come from the PCSX2 patches project, credited in the README.
+      - name: Download game patches
+        shell: cmd
+        run: |
+          cd bin/resources
+          aria2c -Z "https://github.com/PCSX2/pcsx2_patches/releases/latest/download/patches.zip"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wyvern-bios
+          path: bin/resources/bios
+
+      - name: Configure
+        shell: cmd
+        run: |
+          call "%VCVARSPATH%" || exit /b
+          set "PATH=%PATH:C:\Program Files\LLVM\bin;=%"
+          set "PATH=%PATH:C:\Program Files (x86)\LLVM\bin;=%"
+          cmake . -B build "-DCMAKE_PREFIX_PATH=%cd%\deps" -DQT_BUILD=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON -DDISABLE_ADVANCE_SIMD=ON -DWYVERN_EXE_NAME=wyvern -G Ninja
+
+      - name: Build
+        shell: cmd
+        run: |
+          call "%VCVARSPATH%" || exit /b
+          set "PATH=%PATH:C:\Program Files\LLVM\bin;=%"
+          set "PATH=%PATH:C:\Program Files (x86)\LLVM\bin;=%"
+          cmake --build build --config Release || exit /b
+          cmake --install build --config Release || exit /b
+          del bin\resources\fonts\Twemoji*
+
+      - name: Unit tests
+        shell: cmd
+        run: |
+          call "%VCVARSPATH%" || exit /b
+          set PATH=%PATH%;%GITHUB_WORKSPACE%\bin
+          cmake --build build --config Release --target unittests
+
+      # Wyvern prints its settings catalogue with no game and no window; Arcadia copies it.
+      - name: Start-up test on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path bin/wyvern.exe)) { throw 'bin/wyvern.exe is missing' }
+          if (-not (Test-Path bin/resources/bios/wyvern-bios.bin)) { throw 'The Wyvern BIOS is missing' }
+          $p = Start-Process -FilePath bin/wyvern.exe -ArgumentList '--list-settings' -RedirectStandardOutput catalogue.json -NoNewWindow -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "wyvern --list-settings exited with $($p.ExitCode)" }
+          $rows = Get-Content catalogue.json -Raw | ConvertFrom-Json
+          if ($rows.Count -lt 250) { throw "Only $($rows.Count) settings in the catalogue" }
+          foreach ($want in 'UI.StartFullscreen', 'SPU2/Output.StandardVolume', 'EmuCore/GS.AspectRatio') {
+            if (-not ($rows | Where-Object { "$($_.section).$($_.key)" -eq $want })) { throw "$want is missing from the catalogue" }
+          }
+          Write-Host "$($rows.Count) settings"
+
+      - name: Package
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "wyvern-${{ needs.version.outputs.version }}-windows-x86_64"
+          New-Item -ItemType Directory -Path "package/$name" | Out-Null
+          Copy-Item -Recurse bin/* "package/$name"
+          Get-ChildItem -Recurse "package/$name" -Include *.pdb,*.lib,*.exp,*.ilk,*.iobj,*.ipdb,*.bsc | Remove-Item
+          Copy-Item COPYING.GPLv3 "package/$name/LICENSE.txt"
+          Copy-Item README.md "package/$name/README.md"
+          Copy-Item bios/LICENSE "package/$name/resources/bios/LICENSE.txt"
+          Compress-Archive -Path "package/$name/*" -DestinationPath "$name.zip"
+          "name=$name.zip" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wyvern-windows-x86_64
+          path: ${{ steps.package.outputs.name }}
+
+  release:
+    name: Publish
+    needs: [version, windows]
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wyvern-windows-x86_64
+          path: dist
+      - name: Write the manifest
+        shell: bash
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+          ZIP: ${{ needs.windows.outputs.package }}
+        run: |
+          set -euo pipefail
+          size=$(stat -c %s "dist/$ZIP")
+          sha=$(sha256sum "dist/$ZIP" | cut -d' ' -f1)
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          jq -n --arg version "$VERSION" --arg tag "$TAG" --arg commit "$GITHUB_SHA" \
+            --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg release_url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}" \
+            --arg name "$ZIP" --arg url "$base/$ZIP" --argjson size "$size" --arg sha256 "$sha" \
+            '{schema: 1, name: "Wyvern", console: "ps2", version: $version, tag: $tag, commit: $commit,
+              published: $published, release_url: $release_url,
+              assets: {"windows-x86_64": {name: $name, url: $url, size: $size, sha256: $sha256}}}' > dist/manifest.json
+          cat dist/manifest.json
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          ZIP: ${{ needs.windows.outputs.package }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "dist/$ZIP" dist/manifest.json --target "$GITHUB_SHA" \
+            --title "Wyvern $TAG" --notes "Wyvern $TAG for Windows. Arcadia installs and updates it from this release."
+
+  # Fonts that Wyvern downloads when a language needs one (Chinese, Japanese, Korean, Hindi, Hebrew, Arabic),
+  # mirrored into this repository's own runtime-resources release so Wyvern never downloads from elsewhere.
+  runtime-resources:
+    name: Runtime resources
+    needs: [release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Mirror the fonts once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view runtime-resources --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "runtime-resources already exists"; exit 0
+          fi
+          mkdir fonts && cd fonts
+          for f in NotoSansArabic-Regular.ttf NotoSansSC-Regular.ttf NotoSansTC-Regular.ttf NotoSansJP-Regular.ttf NotoSansKR-Regular.ttf NotoSansDevanagari-Regular.ttf NotoSansHebrew-Regular.ttf; do
+            curl -fsSL -o "$f" "https://github.com/PCSX2/pcsx2-windows-dependencies/releases/download/runtime-resources/$f" || echo "skipped $f"
+          done
+          gh release create runtime-resources --repo "$GITHUB_REPOSITORY" --latest=false --prerelease \
+            --title "Runtime resources" --notes "Fonts Wyvern downloads for some interface languages (Noto, SIL Open Font License)." ./*.ttf

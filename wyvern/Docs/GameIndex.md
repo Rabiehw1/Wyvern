@@ -303,6 +303,6 @@ If you use VSCode and you want it to properly lint the GameIndex.yaml file you s
 
 ```json
 "yaml.schemas": {
-  "https://raw.githubusercontent.com/rabiehw1/wyvern/master/wyvern/Docs/gamedb-schema.json": "**/GameIndex.yaml",
+  "https://raw.githubusercontent.com/Rabiehw1/Wyvern/master/wyvern/Docs/gamedb-schema.json": "**/GameIndex.yaml",
 },
 ```

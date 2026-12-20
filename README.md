@@ -1,27 +1,149 @@
 # Wyvern
 
-![Windows Build Status](https://img.shields.io/github/actions/workflow/status/PCSX2/pcsx2/windows_build_matrix.yml?label=%F0%9F%96%A5%EF%B8%8F%20Windows%20Builds)
-![Linux Build Status](https://img.shields.io/github/actions/workflow/status/PCSX2/pcsx2/linux_build_matrix.yml?label=%F0%9F%90%A7%20Linux%20Builds)
-![MacOS Build Status](https://img.shields.io/github/actions/workflow/status/PCSX2/pcsx2/macos_build_matrix.yml?label=%F0%9F%8D%8E%20MacOS%20Builds)
-[![Codacy Badge](https://app.codacy.com/project/badge/Grade/1f7c0d75fec74d6daa6adb084e5b4f71)](https://app.codacy.com/gh/PCSX2/pcsx2/dashboard?utm_source=github.com&utm_medium=referral&utm_content=PCSX2/pcsx2&utm_campaign=Badge_Grade)
-[![Discord Server](https://img.shields.io/discord/309643527816609793?color=%235CA8FA&label=PCSX2%20Discord&logo=discord&logoColor=white)](https://discord.com/invite/TCz3t9k)
+Wyvern is a PlayStation 2 emulator. It is the PS2 emulator of
+[Arcadia](https://github.com/Rabiehw1/Arcadia), which installs it, keeps it up to date and starts
+your games with it, and it also runs on its own.
 
-Wyvern is a free and open-source PlayStation 2 (PS2) emulator. Its purpose is to emulate the PS2's hardware, using a combination of MIPS CPU [Interpreters](<https://en.wikipedia.org/wiki/Interpreter_(computing)>), [Recompilers](https://en.wikipedia.org/wiki/Dynamic_recompilation) and a [Virtual Machine](https://en.wikipedia.org/wiki/Virtual_machine) which manages hardware states and PS2 system memory. This allows you to play PS2 games on your PC, with many additional features and benefits.
+Wyvern comes with its own PS2 BIOS, so it needs no files from Sony to start a game. It contains
+no Sony code, firmware or keys.
 
-## Project Details
+## Getting it
 
-Wyvern has been in development for more than 20 years. Past versions could only run a few public domain game demos, but newer versions can run most games at full speed, including popular titles such as Final Fantasy X and Devil May Cry 3. Visit the [Wyvern compatibility list](https://pcsx2.net/compat/) to check the latest compatibility status of games (with more than 2500 titles tested).
+- **With Arcadia:** open **Settings**, choose **PlayStation 2** and press **Install**. Arcadia
+  downloads the latest release from this repository and updates it from there.
+- **On its own:** download `wyvern-<version>-windows-x86_64.zip` from the
+  [releases page](https://github.com/Rabiehw1/Wyvern/releases), unzip it anywhere and run
+  `wyvern.exe`.
 
-Installers and binaries for both stable and nightly builds are available from [our website](https://github.com/rabiehw1/wyvern/releases).
+Wyvern needs 64-bit Windows 10 or 11, a processor with SSE4.1 (AVX2 is faster), and a graphics
+card with Direct3D 11, Direct3D 12 or Vulkan. Wyvern doesn't check for updates itself; Arcadia
+does that, or you can download a new release.
 
-## System Requirements
+## BIOS
 
-Wyvern supports Windows, Linux, and Mac platforms. Our [setup documentation page](https://github.com/rabiehw1/wyvern#readmesetup/requirements) contains additional details on software and hardware requirements.
+Wyvern starts games with the **Wyvern BIOS**, which ships in `resources/bios`. It is built from
+OpenPS2BIOS (see Credits) and has no Sony code. It boots PS2 discs but has no system menu, memory
+card browser or clock settings, and it doesn't play PS1 discs, audio CDs or DVD video. Some games
+don't start with it yet.
 
-Please note that a BIOS dump from a legitimately-owned PS2 console is required to use the emulator. For more information, visit [this page](https://github.com/rabiehw1/wyvern#bios).
+If you own a PS2, you can dump its BIOS and put the file in Wyvern's `bios` folder (**Tools →
+Open Data Directory**). Wyvern always prefers a dump of your own console to its built-in BIOS.
+Don't use a BIOS from a console you don't own.
 
-## Contributing / Building
+## Games
 
-Wyvern supports translation into other languages using [Crowdin](https://crowdin.com/project/pcsx2-emulator).
+Wyvern plays PS2 disc images: `.iso`, `.bin`/`.cue`, `.chd`, `.cso`, `.zso`, `.gz`, `.mdf` and
+`.elf` programs. Dump the discs you own; Wyvern doesn't download games.
 
-See the [Contribution Guide](https://github.com/rabiehw1/wyvern#readmecontributing/) for more info on how to contribute.
+Game patches (widescreen and no-interlace fixes for many games) ship with the release, and are
+turned on per game in its properties.
+
+## The game menu
+
+In a game, press the controller's **Guide** button or **Escape** to open the Arcadia game menu.
+The game pauses behind it. It has the same tiles in the same order as every Arcadia emulator:
+
+| | |
+|---|---|
+| Resume game | |
+| Save state | Load state |
+| Controllers | Settings |
+| Change disc | Screenshot |
+| Restart game | Manage saves |
+| Return to library (or Quit Wyvern) | |
+
+- **Save state** saves to the current slot (1 to 10); **Load state** lists the slots with their
+  dates.
+- **Controllers** and **Settings** open Wyvern's full-screen settings, which hold every setting
+  and work with a controller. B, Guide or Escape returns to the menu.
+- **Manage saves** lists this game's save states; A, then A again, deletes one. Memory card saves
+  stay on the memory card.
+- **Return to library** closes the game. When Arcadia started Wyvern, that returns you to
+  Arcadia's library; otherwise the tile reads **Quit Wyvern**.
+
+Move with the D-pad, the left stick, the arrow keys or the mouse; A or Enter chooses; B, Guide or
+Escape goes back a page or closes the menu.
+
+## Controllers
+
+Controller 1 works with the keyboard and with the first game controller from the first start.
+On an Xbox controller, A is Cross, B is Circle, X is Square, Y is Triangle, Back is Select and
+the triggers are L2 and R2; Guide opens the game menu. Change bindings in **Controllers**, in the
+game menu or the main window's settings. Arcadia's **Remap buttons** changes them too.
+
+## Settings and folders
+
+Wyvern keeps its settings in `inis/Wyvern.ini` in its data folder, with saves, memory cards and
+screenshots beside it:
+
+- **Started by Arcadia:** the console's data folder that Arcadia passes
+  (`consoles\ps2\data` in Arcadia's folder), with logs in `consoles\ps2\logs`.
+- **On its own:** `Documents\Wyvern` on Windows, or a `portable.txt` beside `wyvern.exe` keeps
+  everything in Wyvern's own folder.
+
+## Command line
+
+Arcadia starts Wyvern with `-config_path <data folder> -logs_path <logs folder> <game>`.
+
+| Option | What it does |
+|---|---|
+| `-config_path <folder>` | Keeps settings and saves directly in this folder. With a game named, Wyvern plays it without its main window and exits when the game closes. |
+| `-logs_path <folder>` | Writes `wyvern.log` (the previous run's log is kept as `wyvern.prev.log`) and `last-session.json` here. |
+| `--list-settings` | Prints every setting as JSON (the catalogue Arcadia shows) and exits. |
+| `-fullscreen`, `-nofullscreen` | Starts the game in full screen, or in a window. |
+| `-batch`, `-nogui` | Exits when the game closes; `-nogui` also hides the main window. |
+| `-bios` | Starts the BIOS with no disc. |
+| `-state <slot>`, `-statefile <file>` | Loads a save state when the game starts. |
+| `-help` | Lists every option. |
+
+`last-session.json` records each run for Arcadia: its version, process id, start and end
+times, the game, and whether it is `running`, `exited` or `failed`, with the reason.
+
+## Building
+
+Wyvern builds with CMake. The release build (`.github/workflows/wyvern-release.yml`) is the
+reference:
+
+1. Build the dependencies once with `.github/workflows/scripts/windows/build-dependencies.bat`
+   (Windows) or `.github/workflows/scripts/linux/build-dependencies-qt.sh deps` (Linux).
+2. Configure and build out of tree:
+
+   ```
+   cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<deps> -DWYVERN_EXE_NAME=wyvern
+   cmake --build build
+   ```
+
+3. Build the Wyvern BIOS (`make -C bios`, see `bios/README.md`) and copy
+   `bios/build/WyvernBIOS.bin` to `bin/resources/bios/wyvern-bios.bin`.
+
+After changing a setting in `wyvern/ImGui/FullscreenUI_Settings.cpp`, run
+`python3 tools/list_settings.py` to update the settings catalogue; the release build checks it.
+
+## Releases
+
+Every push to `master` is a release, tagged `v<series>.<n>` (the series is in
+`.github/release-series`). Each release has the Windows package and a `manifest.json` with its
+size and SHA-256, which Arcadia checks before it installs anything. Pushes to other branches
+build and test the same package without publishing it.
+
+## Licence
+
+Wyvern is free software under the GNU General Public License, version 3 or (at your option)
+any later version; see `COPYING.GPLv3`. The Wyvern BIOS is under the MIT licence; see
+`bios/LICENSE`. Third-party licences are listed in `bin/docs/ThirdPartyLicenses.html`, also
+under **Help → About**.
+
+Wyvern is a modified version of PCSX2. Its changes, made from December 2026, are recorded in
+this repository's history; the original copyright notices in each file are kept.
+
+PlayStation 2 and PS2 are registered trademarks of Sony Interactive Entertainment. Wyvern is not
+affiliated with Sony Interactive Entertainment.
+
+## Credits
+
+- **[PCSX2](https://github.com/PCSX2/pcsx2)**, copyright the PCSX2 Dev Team (GPL-3.0-or-later):
+  Wyvern is built on PCSX2's emulator.
+- **[OpenPS2BIOS](https://github.com/TamaribaEmu/OpenPS2BIOS)**, copyright Tamariba Devs (MIT):
+  the Wyvern BIOS is built from it.
+- **[PCSX2 patches](https://github.com/PCSX2/pcsx2_patches)**: the game patches in each release.
+- The libraries listed in `bin/docs/ThirdPartyLicenses.html`.

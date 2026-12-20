@@ -2247,7 +2247,7 @@ void MainWindow::checkForUpdates(bool display_message, bool force_check)
 			message = tr("<p>Sorry, you are trying to update a Wyvern version which is not an official GitHub release. To "
 						 "prevent incompatibilities, the auto-updater is only enabled on official builds.</p>"
 						 "<p>To obtain an official build, please download from the link below:</p>"
-						 "<p><a href=\"https://github.com/rabiehw1/wyvern/releases\">https://github.com/rabiehw1/wyvern/releases</a></p>");
+						 "<p><a href=\"https://github.com/Rabiehw1/Wyvern/releases\">https://github.com/Rabiehw1/Wyvern/releases</a></p>");
 #else
 			message = tr("Automatic updating is not supported on the current platform.");
 #endif

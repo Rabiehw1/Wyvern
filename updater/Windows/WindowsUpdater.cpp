@@ -482,7 +482,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 	if (!updater.CommitUpdate())
 	{
 		progress.ModalError(
-			"Failed to commit update. Your installation may be corrupted, please re-download a fresh version from github.com/rabiehw1/wyvern/releases.");
+			"Failed to commit update. Your installation may be corrupted, please re-download a fresh version from github.com/Rabiehw1/Wyvern/releases.");
 		return 1;
 	}
 
