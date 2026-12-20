@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "wyvern/Arcadia.h"
+#include "wyvern/arcadia_tv.h"
 #include "AutoUpdaterDialog.h"
 #include "Debugger/DebuggerWindow.h"
 #include "DisplayWidget.h"
@@ -218,7 +219,9 @@ void EmuThread::startVM(std::shared_ptr<VMBootParameters> boot_params)
 
 	// Determine whether to start fullscreen or not.
 	m_is_rendering_to_main = shouldRenderToMain();
-	if (boot_params->fullscreen.has_value())
+	if (arcadia_tv::active())
+		m_is_fullscreen = true;
+	else if (boot_params->fullscreen.has_value())
 		m_is_fullscreen = boot_params->fullscreen.value();
 	else
 		m_is_fullscreen = Host::GetBaseBoolSettingValue("UI", "StartFullscreen", false);
@@ -900,7 +903,7 @@ void EmuThread::endCapture()
 std::optional<WindowInfo> EmuThread::acquireRenderWindow(bool recreate_window)
 {
 	// Check if we're wanting to get exclusive fullscreen. This should be safe to read, since we're going to be calling from the GS thread.
-	m_is_exclusive_fullscreen = m_is_fullscreen && GSWantsExclusiveFullscreen();
+	m_is_exclusive_fullscreen = m_is_fullscreen && !arcadia_tv::active() && GSWantsExclusiveFullscreen();
 	const bool window_fullscreen = m_is_fullscreen && !m_is_exclusive_fullscreen;
 #ifdef __APPLE__
 	// Fullscreen the main window instead of opening a separate one on macOS.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "BuildVersion.h"
+#include "../arcadia_tv.h"
 #include "CDVD/CDVDcommon.h"
 #include "GS/Renderers/Common/GSDevice.h"
 #include "GS/Renderers/Common/GSTexture.h"
@@ -520,7 +521,7 @@ void FullscreenUI::UpdateGameDetails(std::string path, std::string serial, std::
 void FullscreenUI::PauseForMenuOpen(bool set_pause_menu_open)
 {
 	s_was_paused_on_quick_menu_open = (VMManager::GetState() == VMState::Paused);
-	if (Host::GetBoolSettingValue("UI", "PauseOnMenu", true) && !s_was_paused_on_quick_menu_open)
+	if ((arcadia_tv::active() || Host::GetBoolSettingValue("UI", "PauseOnMenu", true)) && !s_was_paused_on_quick_menu_open)
 		Host::RunOnCPUThread([]() { VMManager::SetPaused(true); });
 
 	s_pause_menu_was_open |= set_pause_menu_open;
@@ -629,6 +630,19 @@ void FullscreenUI::Shutdown(bool clear_state)
 
 void FullscreenUI::Render()
 {
+	// Already on the GS thread. Never send a second Guide to a nested menu.
+	if (arcadia_tv::take_pause(VMManager::HasValidVM()) && ImGuiManager::InitializeFullscreenUI() &&
+		s_current_main_window == MainWindowType::None)
+	{
+		if (SaveStateSelectorUI::IsOpen())
+			SaveStateSelectorUI::Close();
+		PauseForMenuOpen(true);
+		ForceKeyNavEnabled();
+		ResetGameMenu();
+		s_current_main_window = MainWindowType::PauseMenu;
+		s_current_pause_submenu = PauseSubMenu::None;
+		QueueResetFocus(FocusResetType::WindowChanged);
+	}
 	if (!s_initialized)
 		return;
 
