@@ -36,15 +36,15 @@
 'GUI/Qt':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2-qt/*'
-      - 'pcsx2-qt/**/*'
+      - 'wyvern-qt/*'
+      - 'wyvern-qt/**/*'
       - '3rdparty/Qt/*'
       - '3rdparty/Qt/**/*'
 'OSD / ImGui':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/ImGui/*'
-      - 'pcsx2/ImGui/**/*'
+      - 'wyvern/ImGui/*'
+      - 'wyvern/ImGui/**/*'
       - '3rdparty/imgui/*'
       - '3rdparty/imgui/**/*'
 'GameDB':
@@ -58,142 +58,142 @@
 'Translations':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2-qt/Translations/*'
+      - 'wyvern-qt/Translations/*'
 
 # Tools / Features
 'Debugger':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/DebugTools/*'
-      - 'pcsx2/DebugTools/**/*'
-      - 'pcsx2-qt/Debugger/*'
-      - 'pcsx2-qt/Debugger/**/*'
+      - 'wyvern/DebugTools/*'
+      - 'wyvern/DebugTools/**/*'
+      - 'wyvern-qt/Debugger/*'
+      - 'wyvern-qt/Debugger/**/*'
 'IPC':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/IPC*'
-      - 'pcsx2/**/IPC*'
+      - 'wyvern/IPC*'
+      - 'wyvern/**/IPC*'
 'TAS Functionality':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/Recording/*'
-      - 'pcsx2/Recording/**/*'
+      - 'wyvern/Recording/*'
+      - 'wyvern/Recording/**/*'
 'RetroAchievements':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/Frontend/Achievements.*'
-      - 'pcsx2/Achievements.*'
+      - 'wyvern/Frontend/Achievements.*'
+      - 'wyvern/Achievements.*'
 
 # Emulation Components
 'Counters':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/Counters.*'
+      - 'wyvern/Counters.*'
 'Vector Units':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/VU*'
-      - 'pcsx2/**/VU*'
-      - 'pcsx2/*VU*'
-      - 'pcsx2/**/*VU*'
+      - 'wyvern/VU*'
+      - 'wyvern/**/VU*'
+      - 'wyvern/*VU*'
+      - 'wyvern/**/*VU*'
 'VIF':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/Vif*'
-      - 'pcsx2/**/Vif*'
-      - 'pcsx2/VIF*'
-      - 'pcsx2/**/VIF*'
+      - 'wyvern/Vif*'
+      - 'wyvern/**/Vif*'
+      - 'wyvern/VIF*'
+      - 'wyvern/**/VIF*'
 
 # GS Related Labels
 'GS':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/*'
-      - 'pcsx2/GS/**/*'
+      - 'wyvern/GS/*'
+      - 'wyvern/GS/**/*'
       - 'bin/resources/shaders/*'
       - 'bin/resources/shaders/**/*'
 'GS: Direct3D 11':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/DX11/*'
-      - 'pcsx2/GS/Renderers/DX11/**/*'
+      - 'wyvern/GS/Renderers/DX11/*'
+      - 'wyvern/GS/Renderers/DX11/**/*'
       - 'bin/resources/shaders/dx11/*'
       - 'bin/resources/shaders/dx11/**/*'
 'GS: Direct3D 12':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/DX12/*'
-      - 'pcsx2/GS/Renderers/DX12/**/*'
+      - 'wyvern/GS/Renderers/DX12/*'
+      - 'wyvern/GS/Renderers/DX12/**/*'
       - 'bin/resources/shaders/dx11/*'
       - 'bin/resources/shaders/dx11/**/*'
 'GS: Hardware':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/HW/*'
-      - 'pcsx2/GS/Renderers/HW/**/*'
+      - 'wyvern/GS/Renderers/HW/*'
+      - 'wyvern/GS/Renderers/HW/**/*'
 'GS: OpenGL':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/OpenGL/*'
-      - 'pcsx2/GS/Renderers/OpenGL/**/*'
+      - 'wyvern/GS/Renderers/OpenGL/*'
+      - 'wyvern/GS/Renderers/OpenGL/**/*'
       - 'bin/resources/shaders/opengl/*'
       - 'bin/resources/shaders/opengl/**/*'
 'GS: Vulkan':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/Vulkan/*'
-      - 'pcsx2/GS/Renderers/Vulkan/**/*'
+      - 'wyvern/GS/Renderers/Vulkan/*'
+      - 'wyvern/GS/Renderers/Vulkan/**/*'
       - 'bin/resources/shaders/vulkan/*'
       - 'bin/resources/shaders/vulkan/**/*'
 'GS: Metal':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/Metal/*'
-      - 'pcsx2/GS/Renderers/Metal/**/*'
+      - 'wyvern/GS/Renderers/Metal/*'
+      - 'wyvern/GS/Renderers/Metal/**/*'
 'GS: Texture Cache':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/*TextureCache*.*'
-      - 'pcsx2/GS/Renderers/**/*TextureCache*.*'
+      - 'wyvern/GS/Renderers/*TextureCache*.*'
+      - 'wyvern/GS/Renderers/**/*TextureCache*.*'
 'GS: Software':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/GS/Renderers/SW/*'
-      - 'pcsx2/GS/Renderers/SW/**/*'
+      - 'wyvern/GS/Renderers/SW/*'
+      - 'wyvern/GS/Renderers/SW/**/*'
 
 # Other Core Components
 'CDVD':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/CDVD/*'
-      - 'pcsx2/CDVD/**/*'
+      - 'wyvern/CDVD/*'
+      - 'wyvern/CDVD/**/*'
 'DEV9':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/DEV9/*'
-      - 'pcsx2/DEV9/**/*'
+      - 'wyvern/DEV9/*'
+      - 'wyvern/DEV9/**/*'
 'IPU':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/IPU/*'
-      - 'pcsx2/IPU/**/*'
+      - 'wyvern/IPU/*'
+      - 'wyvern/IPU/**/*'
 'Memory Card':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/SIO/Memcard/*'
-      - 'pcsx2/SIO/Memcard/**/*'
+      - 'wyvern/SIO/Memcard/*'
+      - 'wyvern/SIO/Memcard/**/*'
 'PAD':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/SIO/Pad/*'
-      - 'pcsx2/SIO/Pad/**/*'
+      - 'wyvern/SIO/Pad/*'
+      - 'wyvern/SIO/Pad/**/*'
 'SPU2':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/SPU2/*'
-      - 'pcsx2/SPU2/**/*'
+      - 'wyvern/SPU2/*'
+      - 'wyvern/SPU2/**/*'
 'USB':
   - changed-files:
     - any-glob-to-any-file:
-      - 'pcsx2/USB/*'
-      - 'pcsx2/USB/**/*'
+      - 'wyvern/USB/*'
+      - 'wyvern/USB/**/*'

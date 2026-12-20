@@ -65,8 +65,8 @@ target_sources(common PRIVATE
 	MD5Digest.h
 	MRCHelpers.h
 	Path.h
-	Pcsx2Defs.h
-	Pcsx2Types.h
+	WyvernDefs.h
+	WyvernTypes.h
 	PrecompiledHeader.h
 	ProgressCallback.h
 	ReadbackSpinManager.h
@@ -229,8 +229,8 @@ target_link_libraries(common PUBLIC
 fixup_file_properties(common)
 target_compile_features(common PUBLIC cxx_std_17)
 target_include_directories(common PUBLIC ../3rdparty/include ../)
-target_compile_definitions(common PUBLIC "${PCSX2_DEFS}")
-target_compile_options(common PRIVATE "${PCSX2_WARNINGS}")
+target_compile_definitions(common PUBLIC "${WYVERN_DEFS}")
+target_compile_options(common PRIVATE "${WYVERN_WARNINGS}")
 
 if(COMMAND target_precompile_headers)
 	target_precompile_headers(common PRIVATE PrecompiledHeader.h)

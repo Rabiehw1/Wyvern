@@ -6,22 +6,22 @@ import os
 import argparse
 from PIL import Image
 
-# PCSX2 - PS2 Emulator for PCs
+# Wyvern - PS2 Emulator for PCs
 # Copyright (C) 2002-2026 PCSX2 Dev Team
 #
-# PCSX2 is free software: you can redistribute it and/or modify it under the terms
+# Wyvern is free software: you can redistribute it and/or modify it under the terms
 # of the GNU General Public License as published by the Free Software Found-
 # ation, either version 3 of the License, or (at your option) any later version.
 #
-# PCSX2 is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+# Wyvern is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
 # without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
 # PURPOSE.  See the GNU General Public License for more details.
 #
-# You should have received a copy of the GNU General Public License along with PCSX2.
+# You should have received a copy of the GNU General Public License along with Wyvern.
 # If not, see <http://www.gnu.org/licenses/>.
 
 
-DESCRIPTION = """Quick script to scale alpha values commonly seen in PCSX2 texture dumps.
+DESCRIPTION = """Quick script to scale alpha values commonly seen in Wyvern texture dumps.
 This script will scale textures with a maximum alpha intensity of 128 to 255, and then back
 again with the unscale command, suitable for use as replacements. Not unscaling after editing
 may result in broken rendering!

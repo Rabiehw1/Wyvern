@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "common/Pcsx2Defs.h"
+#include "common/WyvernDefs.h"
 
 #include <bit>
 #include <cstring>

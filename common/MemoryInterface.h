@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "Pcsx2Types.h"
+#include "WyvernTypes.h"
 
 #include <optional>
 #include <string>

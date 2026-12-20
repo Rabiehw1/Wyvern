@@ -3,19 +3,19 @@
   <PropertyGroup Label="UserMacros">
     <QtBinaryOutputDir Condition="'$(Platform)'!='ARM64'">$(SolutionDir)bin\</QtBinaryOutputDir>
     <QtBinaryOutputDir Condition="'$(Platform)'=='ARM64'">$(SolutionDir)bin-arm64\</QtBinaryOutputDir>
-    <PCSX2QTDIRDefault Condition="'$(Platform)'=='x64'">$(SolutionDir)deps\</PCSX2QTDIRDefault>
-    <PCSX2QTDIRDefault Condition="'$(Platform)'=='ARM64'">$(SolutionDir)deps-arm64\</PCSX2QTDIRDefault>
-    <PCSX2QTDIR Condition="Exists('$(PCSX2QTDIRDefault)') And ('$(PCSX2QTDIR)'=='' Or !Exists('$(PCSX2QTDIR)'))">$(PCSX2QTDIRDefault)</PCSX2QTDIR>
-    <PCSX2QTDIR Condition="Exists('$(PCSX2QTDIR)') And !HasTrailingSlash('$(PCSX2QTDIR)')">$(PCSX2QTDIR)\</PCSX2QTDIR>
-    <PCSX2QTDIRHost>$(SolutionDir)deps\</PCSX2QTDIRHost>
+    <WYVERNQTDIRDefault Condition="'$(Platform)'=='x64'">$(SolutionDir)deps\</WYVERNQTDIRDefault>
+    <WYVERNQTDIRDefault Condition="'$(Platform)'=='ARM64'">$(SolutionDir)deps-arm64\</WYVERNQTDIRDefault>
+    <WYVERNQTDIR Condition="Exists('$(WYVERNQTDIRDefault)') And ('$(WYVERNQTDIR)'=='' Or !Exists('$(WYVERNQTDIR)'))">$(WYVERNQTDIRDefault)</WYVERNQTDIR>
+    <WYVERNQTDIR Condition="Exists('$(WYVERNQTDIR)') And !HasTrailingSlash('$(WYVERNQTDIR)')">$(WYVERNQTDIR)\</WYVERNQTDIR>
+    <WYVERNQTDIRHost>$(SolutionDir)deps\</WYVERNQTDIRHost>
     <QtDirValid>false</QtDirValid>
-    <QtDirValid Condition="Exists('$(PCSX2QTDIR)')">true</QtDirValid>
-    <QtIncludeDir>$(PCSX2QTDIR)include\</QtIncludeDir>
-    <QtLibDir>$(PCSX2QTDIR)lib\</QtLibDir>
-    <QtBinDir>$(PCSX2QTDIR)bin\</QtBinDir>
-    <QtHostBinDir>$(PCSX2QTDIRHost)bin\</QtHostBinDir>
-    <QtPluginsDir>$(PCSX2QTDIR)plugins\</QtPluginsDir>
-    <QtTranslationsDir>$(PCSX2QTDIR)translations\</QtTranslationsDir>
+    <QtDirValid Condition="Exists('$(WYVERNQTDIR)')">true</QtDirValid>
+    <QtIncludeDir>$(WYVERNQTDIR)include\</QtIncludeDir>
+    <QtLibDir>$(WYVERNQTDIR)lib\</QtLibDir>
+    <QtBinDir>$(WYVERNQTDIR)bin\</QtBinDir>
+    <QtHostBinDir>$(WYVERNQTDIRHost)bin\</QtHostBinDir>
+    <QtPluginsDir>$(WYVERNQTDIR)plugins\</QtPluginsDir>
+    <QtTranslationsDir>$(WYVERNQTDIR)translations\</QtTranslationsDir>
     <QtToolOutDir>$(IntDir)</QtToolOutDir>
     <QtMocOutPrefix>$(QtToolOutDir)moc_</QtMocOutPrefix>
     <QtTsOutDir>$(QtBinaryOutputDir)translations\</QtTsOutDir>
@@ -97,7 +97,7 @@
   <PropertyGroup>
     <MocDefines></MocDefines>
     <MocDefines Condition="!$(Configuration.Contains(Debug))">-DQT_NO_DEBUG -DNDEBUG $(MocDefines)</MocDefines>
-    <MocIncludes>-I"$(QtIncludeDir)." -I"$(SolutionDir)pcsx2" "-I$(SolutionDir)." -I.</MocIncludes>
+    <MocIncludes>-I"$(QtIncludeDir)." -I"$(SolutionDir)wyvern" "-I$(SolutionDir)." -I.</MocIncludes>
   </PropertyGroup>
   <Target Name="QtMoc"
     BeforeTargets="ClCompile"

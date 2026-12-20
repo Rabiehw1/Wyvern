@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "Pcsx2Defs.h"
-#include "Pcsx2Types.h"
+#include "WyvernDefs.h"
+#include "WyvernTypes.h"
 #include "VectorIntrin.h"
 
 #include <cstring>

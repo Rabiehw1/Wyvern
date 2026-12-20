@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "pcsx2/Achievements.h"
-#include "pcsx2/GS.h"
-#include "pcsx2/GameList.h"
-#include "pcsx2/Host.h"
-#include "pcsx2/ImGui/FullscreenUI.h"
-#include "pcsx2/ImGui/ImGuiFullscreen.h"
-#include "pcsx2/ImGui/ImGuiManager.h"
-#include "pcsx2/Input/InputManager.h"
-#include "pcsx2/VMManager.h"
+#include "wyvern/Achievements.h"
+#include "wyvern/GS.h"
+#include "wyvern/GameList.h"
+#include "wyvern/Host.h"
+#include "wyvern/ImGui/FullscreenUI.h"
+#include "wyvern/ImGui/ImGuiFullscreen.h"
+#include "wyvern/ImGui/ImGuiManager.h"
+#include "wyvern/Input/InputManager.h"
+#include "wyvern/VMManager.h"
 #include "common/ProgressCallback.h"
 
 void Host::CommitBaseSettingChanges()
@@ -20,7 +20,7 @@ void Host::LoadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& loc
 {
 }
 
-void Host::CheckForSettingsChanges(const Pcsx2Config& old_config)
+void Host::CheckForSettingsChanges(const WyvernConfig& old_config)
 {
 }
 

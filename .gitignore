@@ -24,7 +24,7 @@
 *.VC.VC.opendb
 
 _ReSharper.*
-pcsx2.snapshot_*
+wyvern.snapshot_*
 svnrev.h
 
 /build*
@@ -45,7 +45,7 @@ Devel
 
 oprofile_data/
 
-# Recording Specific Ignores (pcsx2-rr)
+# Recording Specific Ignores (wyvern-rr)
 *.p2s
 *.p2m2
 *.p2m2_backup
@@ -73,7 +73,7 @@ oprofile_data/
 /bin/**/*.ilk
 /bin/**/*.lib
 /bin/**/*.pdb
-/bin/pcsx2*
+/bin/wyvern*
 /bin/qt.conf
 /bin/bios
 /bin/cache

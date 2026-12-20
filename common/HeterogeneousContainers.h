@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "Pcsx2Defs.h"
+#include "WyvernDefs.h"
 #include <map>
 #include <set>
 #include <string>

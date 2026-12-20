@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2002-2026 PCSX2 Dev Team
 // SPDX-License-Identifier: GPL-3.0+
 
-#include "common/Pcsx2Types.h"
+#include "common/WyvernTypes.h"
 #include "common/Console.h"
 #include "common/HostSys.h"
 #include "common/Path.h"
@@ -221,7 +221,7 @@ static bool SetScreensaverInhibitDBus(const bool inhibit_requested, const char* 
 
 bool Common::InhibitScreensaver(bool inhibit)
 {
-	return SetScreensaverInhibitDBus(inhibit, "PCSX2", "PCSX2 VM is running.");
+	return SetScreensaverInhibitDBus(inhibit, "Wyvern", "Wyvern VM is running.");
 }
 
 void Common::SetMousePosition(int x, int y)

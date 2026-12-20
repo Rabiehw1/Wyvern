@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #pragma once
-#include "Pcsx2Types.h"
+#include "WyvernTypes.h"
 
 class MD5Digest
 {

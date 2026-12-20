@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "common/Pcsx2Defs.h"
+#include "common/WyvernDefs.h"
 #include "common/VectorIntrin.h"
 
 enum class FPRoundMode : u8
