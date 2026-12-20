@@ -115,7 +115,13 @@ extern std::vector<u8> BiosRom;
 extern void ReadOSDConfigParames();
 
 extern bool IsBIOS(const char* filename, u32& version, std::string& description, u32& region, std::string& zone);
+// The BIOS that ships with Wyvern, in the resources folder's bios directory.
+static constexpr const char* WYVERN_BIOS_FILENAME = "wyvern-bios.bin";
+
 extern bool IsBIOSAvailable(const std::string& full_path);
+
+// True for the BIOS that ships with Wyvern, false for a dump of the player's own console.
+extern bool IsBuiltInBIOS(const std::string& path);
 
 extern bool LoadBIOS();
 extern void CopyBIOSToMemory();

@@ -277,8 +277,24 @@ static std::string FindBiosImage()
 		}
 	}
 
+	// Wyvern: no dump of the player's own console was found, so use the BIOS that ships with Wyvern,
+	// built from the Wyvern BIOS source in bios/. A dump in the BIOS folder always takes priority.
+	// Needs proper testing with games that check the BIOS version.
+	std::string bundled = Path::Combine(Path::Combine(EmuFolders::Resources, "bios"), WYVERN_BIOS_FILENAME);
+	if (FileSystem::FileExists(bundled.c_str()) && IsBIOS(bundled.c_str(), version, description, region, zone))
+	{
+		Console.WriteLn("Using Wyvern's built-in BIOS '%s' (%s %s)", bundled.c_str(), description.c_str(), zone.c_str());
+		return bundled;
+	}
+
 	Console.Error("Unable to auto locate a BIOS image");
 	return std::string();
+}
+
+bool IsBuiltInBIOS(const std::string& path)
+{
+	return !path.empty() && Path::GetFileName(path) == WYVERN_BIOS_FILENAME &&
+		   Path::GetDirectory(path) == Path::Combine(EmuFolders::Resources, "bios");
 }
 
 bool IsBIOS(const char* filename, u32& version, std::string& description, u32& region, std::string& zone)

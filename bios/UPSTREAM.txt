@@ -1,0 +1,14 @@
+Wyvern BIOS is built from OpenPS2BIOS.
+
+Source:  https://github.com/TamaribaEmu/OpenPS2BIOS
+Commit:  828f71ecfa7943d630469b25d914393ccb4a63a0 (2026-12-14), version 0.8
+Licence: MIT, Copyright (c) 2026 Tamariba Devs (LICENSE, kept unchanged)
+
+Changes made for Wyvern (2026-12-20):
+- Renamed the product to Wyvern BIOS: boot screen title, startup log line, the ROM
+  image name (build/WyvernBIOS.bin) and the rompack.py description.
+- Renamed the include folder include/openbios to include/wyvernbios, and the
+  [openbios:...] log tags to [wyvernbios:...].
+- Left out upstream's docs/ (its compatibility web page).
+- Kept unchanged: the ob_/OB_ code prefixes, and the ROMVER entry
+  (0008AD20261214) that emulators read to identify the BIOS.
