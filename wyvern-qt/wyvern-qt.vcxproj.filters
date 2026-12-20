@@ -41,6 +41,7 @@
   <ItemGroup>
     <ClCompile Include="PrecompiledHeader.cpp" />
     <ClCompile Include="AsyncDialogs.cpp" />
+    <ClCompile Include="ArcadiaStartup.cpp" />
     <ClCompile Include="QtHost.cpp" />
     <ClCompile Include="MainWindow.cpp" />
     <ClCompile Include="$(IntDir)qrc_resources.cpp">
@@ -290,6 +291,7 @@
     </Manifest>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="ArcadiaStartup.h" />
     <ClInclude Include="PrecompiledHeader.h" />
     <ClInclude Include="AsyncDialogs.h" />
     <ClInclude Include="QtUtils.h" />

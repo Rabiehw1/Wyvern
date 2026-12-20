@@ -42,6 +42,21 @@ Open **Settings → Game Properties** during a game for patches, cheats and per-
 Enable **Show Advanced Settings** for the Game Fixes page. These properties also work when
 Arcadia launches a game that isn't in Wyvern's own game list.
 
+## Windows game opening
+
+Arcadia plays four seconds of Power On followed by the five-second Wyvern opening
+in the game window. A direct interactive command-line game launch plays only the
+Wyvern opening. Opening settings or starting without a game skips both videos.
+
+Release the launch button, then press **Start**, **A** or **Escape** to skip.
+The game can initialize during playback. It receives control after the sound
+stops and the buttons are released. The emulator writes timing events to
+`startup.log` in the logs folder.
+
+The Windows package includes `data/arcadia-startup-v1` and `data/wyvern.mp4`.
+With the console clip missing, Arcadia's Power On plays on its own. If the
+delegated movie is missing or decoding fails, startup continues without it.
+
 ## The game menu
 
 In a game, press the controller's **Guide** button or **Escape** to open the Arcadia game menu.

@@ -23,5 +23,7 @@ macro(add_wyvern_test target)
 	endif()
 endmacro()
 
+add_wyvern_test(arcadia_startup_test arcadia_startup.cpp)
+
 add_subdirectory(common)
 add_subdirectory(core)

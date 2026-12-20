@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "wyvern/Arcadia.h"
+#include "ArcadiaStartup.h"
 #include "AutoUpdaterDialog.h"
 #include "Debugger/DebuggerWindow.h"
 #include "DisplayWidget.h"
@@ -95,6 +96,7 @@ static bool s_batch_mode = false;
 static bool s_nogui_mode = false;
 static bool s_start_big_picture_mode = false;
 static bool s_start_fullscreen = false;
+static ArcadiaStartup::Launch s_opening;
 static bool s_test_config_and_exit = false;
 static bool s_run_setup_wizard = false;
 static bool s_list_settings_and_exit = false;
@@ -239,19 +241,39 @@ void EmuThread::startVM(std::shared_ptr<VMBootParameters> boot_params)
 			return;
 		}
 
-		if (!Host::GetBoolSettingValue("UI", "StartPaused", false))
-		{
-			// This will come back and call OnVMResumed().
-			VMManager::SetState(VMState::Running);
-		}
-		else
-		{
-			// When starting paused, redraw the window, so there's at least something there.
-			g_emu_thread->redrawDisplayWindow();
-			Host::OnVMPaused();
-		}
+		auto begin_execution = []() {
+			if (!Host::GetBoolSettingValue("UI", "StartPaused", false))
+			{
+				// This will come back and call OnVMResumed().
+				VMManager::SetState(VMState::Running);
+			}
+			else
+			{
+				// When starting paused, redraw the window, so there's at least something there.
+				g_emu_thread->redrawDisplayWindow();
+				Host::OnVMPaused();
+			}
 
-		g_emu_thread->getEventLoop()->quit();
+			g_emu_thread->getEventLoop()->quit();
+		};
+
+#ifdef _WIN32
+		// Initialization leaves the VM paused. Let both event loops run while
+		// the opening owns input and sound. Needs proper testing with real games.
+		if (ArcadiaStartup::IsPlaying())
+		{
+			QtHost::RunOnUIThread([begin_execution]() {
+				ArcadiaStartup::WhenFinished([begin_execution]() {
+					Host::RunOnCPUThread([begin_execution]() {
+						if (VMManager::GetState() == VMState::Paused)
+							begin_execution();
+					});
+				});
+			});
+			return;
+		}
+#endif
+		begin_execution();
 	};
 
 	VMManager::InitializeAsync(*boot_params, std::move(hardcore_disable_callback), std::move(done_callback));
@@ -2275,6 +2297,16 @@ bool QtHost::ParseCommandLineOptions(const QStringList& args, std::shared_ptr<VM
 				EmuConfig.IsPortableMode = true;
 				continue;
 			}
+			else if (CHECK_ARG(QStringLiteral("--arcadia-startup-v1")))
+			{
+				if (std::distance(it, args.end()) < 3 || !s_opening.parse(it[1].toStdWString(), it[2].toStdString()))
+				{
+					Console.Error("Expected a movie path and decimal cover handle after --arcadia-startup-v1.");
+					return false;
+				}
+				it += 2;
+				continue;
+			}
 			else if (CHECK_ARG_PARAM(QStringLiteral("-config_path")))
 			{
 				// Arcadia: keep settings and saves directly in this folder.
@@ -2636,6 +2668,14 @@ int main(int argc, char* argv[])
 		g_main_window->raise();
 		g_main_window->activateWindow();
 	}
+
+#ifdef _WIN32
+	if (autoboot && (!s_batch_mode || Arcadia::IsStartedByArcadia()) &&
+		(!autoboot->filename.empty() || !autoboot->elf_override.empty()))
+	{
+		ArcadiaStartup::Prepare(std::move(s_opening), Arcadia::GetLogsPath().empty() ? EmuFolders::Logs : Arcadia::GetLogsPath());
+	}
+#endif
 
 	// Initialize big picture mode if requested by command line or settings.
 	// As CLI arguments are baked-in, they're tracked separately from settings which can be changed during runtime.

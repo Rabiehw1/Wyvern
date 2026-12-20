@@ -3,6 +3,7 @@
 
 #include "wyvern/SupportURLs.h"
 #include "AboutDialog.h"
+#include "ArcadiaStartup.h"
 #include "AutoUpdaterDialog.h"
 #include "CoverDownloadDialog.h"
 #include "DisplayWidget.h"
@@ -2641,6 +2642,9 @@ void MainWindow::onVMResumed()
 
 void MainWindow::onVMStopped()
 {
+#ifdef _WIN32
+	ArcadiaStartup::Cancel();
+#endif
 	s_vm_valid = false;
 	s_vm_paused = false;
 
@@ -3029,6 +3033,9 @@ std::optional<WindowInfo> MainWindow::acquireRenderWindow(bool recreate_window, 
 
 	updateDisplayWidgetCursor();
 	m_display_surface->setFocus();
+#ifdef _WIN32
+	ArcadiaStartup::Start(m_display_surface, EmuConfig.SPU2.OutputMuted ? 0 : static_cast<int>(EmuConfig.SPU2.StandardVolume));
+#endif
 	return wi;
 }
 
