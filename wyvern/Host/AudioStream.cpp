@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 #include "Host/AudioStream.h"
+#include "private_tv/session.h"
 #include "FreeSurroundDecoder.h"
 #include "Host.h"
 #include "GS/GSVector.h"
@@ -111,6 +112,7 @@ std::unique_ptr<AudioStream> AudioStream::CreateStream(AudioBackend backend, u32
 		GetBackendName(backend), sample_rate, GetExpansionModeName(parameters.expansion_mode), parameters.buffer_ms, parameters.output_latency_ms,
 		stretch_enabled ? "enabled" : "disabled", driver_name, device_name);
 
+	if (tv5::enabled()) backend = AudioBackend::SDL;
 	switch (backend)
 	{
 		case AudioBackend::Cubeb:

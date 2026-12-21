@@ -3,6 +3,7 @@
 
 #include "wyvern/Arcadia.h"
 #include "wyvern/arcadia_tv.h"
+#include "wyvern/private_tv/session.h"
 #include "AutoUpdaterDialog.h"
 #include "Debugger/DebuggerWindow.h"
 #include "DisplayWidget.h"
@@ -588,7 +589,7 @@ void EmuThread::connectSignals()
 void EmuThread::loadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& lock)
 {
 	m_verbose_status = si.GetBoolValue("UI", "VerboseStatusBar", false);
-	m_pause_on_focus_loss = si.GetBoolValue("UI", "PauseOnFocusLoss", false);
+	m_pause_on_focus_loss = !tv5::enabled() && si.GetBoolValue("UI", "PauseOnFocusLoss", false);
 }
 
 void Host::LoadSettings(SettingsInterface& si, std::unique_lock<std::mutex>& lock)
@@ -623,7 +624,7 @@ void Host::CheckForSettingsChanges(const WyvernConfig& old_config)
 
 bool EmuThread::shouldRenderToMain() const
 {
-	return !Host::GetBoolSettingValue("UI", "RenderToSeparateWindow", false) && !Host::InNoGUIMode();
+	return !tv5::enabled() && !Host::GetBoolSettingValue("UI", "RenderToSeparateWindow", false) && !Host::InNoGUIMode();
 }
 
 void EmuThread::toggleSoftwareRendering()
@@ -2570,6 +2571,7 @@ int main(int argc, char* argv[])
 	QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 	QtHost::RegisterTypes();
 
+	if (!tv5::prepare()) return 2;
 	WyvernMainApplication app(argc, argv);
 
 	QtHost::InitializeClipboard();

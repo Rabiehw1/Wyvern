@@ -8,6 +8,7 @@
 #include "common/Error.h"
 
 #include <SDL3/SDL.h>
+#include "private_tv/sdl3_tv.h"
 
 namespace
 {
@@ -41,7 +42,7 @@ static bool InitializeSDLAudio(Error* error)
 	SDL_SetHint("SDL_AUDIO_DEVICE_APP_NAME", "Wyvern");
 
 	// May as well keep it alive until the process exits.
-	if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+	if (!tv5::setup_sdl() || !SDL_InitSubSystem(SDL_INIT_AUDIO))
 	{
 		Error::SetStringFmt(error, "SDL_InitSubSystem(SDL_INIT_AUDIO) failed: {}", SDL_GetError());
 		return false;
@@ -119,6 +120,7 @@ bool SDLAudioStream::OpenDevice(bool stretch_enabled, Error* error)
 		DEV_LOG("SDL_GetAudioDeviceFormat() failed {}", SDL_GetError());
 
 	BaseInitialize(sample_readers[static_cast<size_t>(m_parameters.expansion_mode)], stretch_enabled);
+	if (!tv5::capture(m_stream)) return false;
 	SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
 
 	return true;
@@ -132,7 +134,8 @@ void SDLAudioStream::SetPaused(bool paused)
 	if (paused)
 		SDL_PauseAudioDevice(SDL_GetAudioStreamDevice(m_stream));
 	else
-		SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
+		if (!tv5::capture(m_stream)) return false;
+	SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
 
 	m_paused = paused;
 }

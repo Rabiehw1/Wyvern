@@ -11,6 +11,8 @@
 #include "GameList/GameListWidget.h"
 #include "LogWindow.h"
 #include "MainWindow.h"
+#include "wyvern/private_tv/session.h"
+#include <QTimer>
 #include "QtHost.h"
 #include "QtUtils.h"
 #include "SettingWidgetBinder.h"
@@ -3083,7 +3085,19 @@ void MainWindow::createDisplayWidget(bool fullscreen, bool render_to_main)
 		else
 			restoreDisplayWindowGeometryFromConfig();
 
-		if (fullscreen)
+		if (tv5::enabled()) {
+			auto* surface = m_display_surface;
+			surface->setFlags(Qt::Window | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus);
+			surface->show();
+			auto fit = [surface]() {
+				if (!tv5::fit(reinterpret_cast<HWND>(surface->winId()))) surface->close();
+			};
+			fit();
+			auto* timer = new QTimer(surface);
+			connect(timer, &QTimer::timeout, surface, fit);
+			timer->start(150);
+		}
+		else if (fullscreen)
 			m_display_surface->showFullScreen();
 		else
 			m_display_surface->showNormal();

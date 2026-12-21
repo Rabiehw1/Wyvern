@@ -3,6 +3,7 @@
 
 #include "Config.h"
 #include "Input/SDLInputSource.h"
+#include "private_tv/sdl3_tv.h"
 #include "Input/InputManager.h"
 #include "Host.h"
 
@@ -713,7 +714,7 @@ void SDLInputSource::SetHints()
 		Console.Error(fmt::format("SDLInputSource: Controller DB not found, it should be named '{}'", CONTROLLER_DB_FILENAME));
 	}
 
-	SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT, m_use_raw_input ? "1" : "0");
+	SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT, (tv5::enabled() || m_use_raw_input) ? "1" : "0");
 	SDL_SetHint(SDL_HINT_JOYSTICK_ENHANCED_REPORTS, m_enable_enhanced_reports ? "auto" : "0"); // PS4/PS5 Rumble
 	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED, m_enable_ps5_player_leds ? "1" : "0");
 	// Enable Wii U Pro Controller support
@@ -741,7 +742,7 @@ void SDLInputSource::SetHints()
 
 bool SDLInputSource::InitializeSubsystem()
 {
-	if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC))
+	if (!tv5::setup_sdl() || !SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC))
 	{
 		Console.Error("SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD | SDL_INIT_HAPTIC) failed");
 		return false;
@@ -1359,6 +1360,7 @@ int SDLInputSource::GetFreePlayerId() const
 
 bool SDLInputSource::OpenDevice(SDL_JoystickID index, bool is_gamepad)
 {
+	if (tv5::enabled() && (!is_gamepad || !tv_pad::allow(index))) return false;
 	SDL_Gamepad* gamepad;
 	SDL_Joystick* joystick;
 
@@ -1380,7 +1382,7 @@ bool SDLInputSource::OpenDevice(SDL_JoystickID index, bool is_gamepad)
 	}
 
 	const SDL_JoystickID joystick_id = SDL_GetJoystickID(joystick);
-	int player_id = gamepad ? SDL_GetGamepadPlayerIndex(gamepad) : SDL_GetJoystickPlayerIndex(joystick);
+	int player_id = tv5::enabled() ? 0 : gamepad ? SDL_GetGamepadPlayerIndex(gamepad) : SDL_GetJoystickPlayerIndex(joystick);
 	for (auto it = m_controllers.begin(); it != m_controllers.end(); ++it)
 	{
 		if (it->joystick_id == joystick_id)

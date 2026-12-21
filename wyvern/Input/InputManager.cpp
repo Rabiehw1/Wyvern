@@ -3,6 +3,7 @@
 
 #include "ImGui/ImGuiManager.h"
 #include "Input/InputManager.h"
+#include "private_tv/session.h"
 #include "Input/InputSource.h"
 #include "SIO/Pad/Pad.h"
 #include "SIO/Sio.h"
@@ -1862,6 +1863,7 @@ InputManager::GenericInputBindingMapping InputManager::GetGenericBindingMapping(
 
 bool InputManager::IsInputSourceEnabled(SettingsInterface& si, InputSourceType type)
 {
+	if (tv5::enabled()) return type == InputSourceType::SDL;
 	return si.GetBoolValue("InputSources", InputManager::InputSourceToString(type), InputManager::GetInputSourceDefaultEnabled(type));
 }
 
