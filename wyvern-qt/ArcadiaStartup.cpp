@@ -13,6 +13,7 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <wrl/client.h>
+#include "ArcadiaRenderer.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QThreadPool>
@@ -249,6 +250,11 @@ namespace ArcadiaStartup
 					if (!valid)
 						return false;
 				}
+				return publish(std::move(image));
+			}
+
+			bool publish(QImage image)
+			{
 				std::unique_lock lock(mutex);
 				space.wait(lock, [this] { return cancelled || frames.size() < 5; });
 				if (cancelled)
@@ -264,10 +270,27 @@ namespace ArcadiaStartup
 				for (size_t i = 0; i < clips.size() && !cancelled; ++i)
 				{
 					ComPtr<IMFSourceReader> sound;
-					if (!decoder.open(clips[i].file, true, &video[i]) ||
-						!decoder.open(clips[i].file, false, &sound) || !audio(sound.Get(), clips[i].seconds, volume))
+					if (!decoder.open(clips[i].file, false, &sound) || !audio(sound.Get(), clips[i].seconds, volume))
 						return false;
 				}
+				// Needs proper testing on real games. Keep the surface, soundtrack and skip gate on the existing clock.
+				arcadia_intro::Renderer renderer;
+				if (!cancelled && !clips.empty() && clips.front().seconds == PowerOnSeconds &&
+					renderer.start(clips.front().file, arcadia_intro::PowerOn,
+						clips.size() == 2 ? &arcadia_intro::Wyvern : nullptr))
+				{
+					const int count = (clips.size() == 2 ? PowerOnSeconds + ConsoleSeconds : PowerOnSeconds) * FramesPerSecond;
+					for (int f = 0; f < count && !cancelled; ++f)
+					{
+						QImage image(Width, Height, QImage::Format_RGB32);
+						if (image.isNull() || !renderer.draw(f, image.bits(), true) || !publish(std::move(image)))
+							return false;
+					}
+					return true;
+				}
+				for (size_t i = 0; i < clips.size() && !cancelled; ++i)
+					if (!decoder.open(clips[i].file, true, &video[i]))
+						return false;
 				for (size_t i = 0; i < clips.size(); ++i)
 					for (int f = 0; f < clips[i].seconds * FramesPerSecond; ++f)
 						if (cancelled || !frame(video[i].Get()))
