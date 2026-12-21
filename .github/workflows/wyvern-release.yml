@@ -149,6 +149,11 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if (-not (Test-Path bin/wyvern.exe)) { throw 'bin/wyvern.exe is missing' }
+          foreach ($file in 'arcadia-startup-v1', 'wyvern.mp4') {
+            if (!(Test-Path "bin/data/$file" -PathType Leaf) -or !(Get-Item "bin/data/$file").Length) {
+              throw "Missing startup asset $file"
+            }
+          }
           if (-not (Test-Path bin/resources/bios/wyvern-bios.bin)) { throw 'The Wyvern BIOS is missing' }
           $p = Start-Process -FilePath bin/wyvern.exe -ArgumentList '--list-settings' -RedirectStandardOutput catalogue.json -NoNewWindow -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "wyvern --list-settings exited with $($p.ExitCode)" }
@@ -168,8 +173,9 @@ jobs:
             '[Pad1]', 'Cross = SDL-0/FaceEast', 'Circle = SDL-0/FaceSouth', '[Pad2]', 'Type = DualShock2'
           )
           foreach ($pass in 1,2) {
-            $p = Start-Process -FilePath bin/wyvern.exe -ArgumentList "-testconfig -config_path ""$profileDir""" -NoNewWindow -PassThru -Wait
+            $p = Start-Process -FilePath bin/wyvern.exe -ArgumentList "-testconfig -config_path ""$profileDir"" -logs_path ""$profileDir/logs"" --arcadia-startup-v1 ""$profileDir/power on.mp4"" 0" -NoNewWindow -PassThru -Wait
             if ($p.ExitCode -ne 0) { throw "BIOS discovery failed on pass $pass" }
+            if (Test-Path "$profileDir/logs/startup.log") { throw 'Opening played during configuration test' }
             $ini = Get-Content "$profileDir/inis/Wyvern.ini" -Raw
             if ($ini -notmatch '(?m)^Cross\s*=\s*Keyboard/' -or $ini -notmatch '(?m)^Cross\s*=\s*SDL-0/FaceEast') {
               throw 'The seeded controller mapping must preserve the keyboard'
