@@ -134,8 +134,7 @@ void SDLAudioStream::SetPaused(bool paused)
 	if (paused)
 		SDL_PauseAudioDevice(SDL_GetAudioStreamDevice(m_stream));
 	else
-		if (!tv5::capture(m_stream)) return false;
-	SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
+		SDL_ResumeAudioDevice(SDL_GetAudioStreamDevice(m_stream));
 
 	m_paused = paused;
 }
