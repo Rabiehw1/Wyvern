@@ -536,8 +536,8 @@ void FullscreenUI::DrawGameMenu()
 		if (s_slots.empty())
 			dl->AddText(font, list_size, ImVec2(left_x, y), INK, FSUI_CSTR("This game has no save states."));
 
-		const float hint_y = y + list_rows * list_height + gap;
-		dl->AddText(font, list_size * 0.75f, ImVec2(left_x, hint_y), CAPTION,
+		const float hint_y = card_max.y - padding - list_size;
+		dl->AddText(font, caption_size, ImVec2(left_x, hint_y), CAPTION,
 			loading ? FSUI_CSTR("A loads the slot. B goes back.") :
 					  FSUI_CSTR("A twice deletes a state. Memory card saves are kept."));
 
