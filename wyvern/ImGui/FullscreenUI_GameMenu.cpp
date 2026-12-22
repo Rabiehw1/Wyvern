@@ -1,10 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Wyvern contributors
 // SPDX-License-Identifier: GPL-3.0+
 
-// The Arcadia game menu: the card every Arcadia emulator shows when the player presses Guide or Escape in a game.
-// Layout, colours and tiles follow Arcadia's docs/game-menu-and-settings.md. Settings and Controllers open
-// Wyvern's own full-screen settings, which hold every setting.
-// Needs proper testing with a controller, a keyboard and a mouse, at 100% and 150% display scale.
+// Wyvern game menu and controller navigation to native settings.
 
 #include "Achievements.h"
 #include "Arcadia.h"
@@ -41,6 +38,7 @@ namespace FullscreenUI
 		enum class GameMenuPage
 		{
 			Tiles,
+			Settings,
 			LoadState,
 			ManageSaves,
 		};
@@ -50,7 +48,6 @@ namespace FullscreenUI
 			TileResume,
 			TileSaveState,
 			TileLoadState,
-			TileControllers,
 			TileSettings,
 			TileChangeDisc,
 			TileScreenshot,
@@ -68,20 +65,20 @@ namespace FullscreenUI
 			bool exists;
 		};
 
-		// Arcadia's card colours.
-		constexpr ImU32 PAPER = IM_COL32(249, 246, 241, 255);
-		constexpr ImU32 INK = IM_COL32(24, 24, 25, 255);
-		constexpr ImU32 ACCENT = IM_COL32(15, 35, 173, 255);
-		constexpr ImU32 TILE_BORDER = IM_COL32(179, 174, 165, 255);
-		constexpr ImU32 TILE_HOVER = IM_COL32(226, 231, 252, 255);
-		constexpr ImU32 CAPTION = IM_COL32(102, 102, 102, 255);
-		constexpr ImU32 DISABLED_TEXT = IM_COL32(24, 24, 25, 90);
+		constexpr ImU32 PAPER = IM_COL32(13, 17, 34, 252);
+		constexpr ImU32 INK = IM_COL32(231, 239, 255, 255);
+		constexpr ImU32 ACCENT = IM_COL32(58, 65, 144, 255);
+		constexpr ImU32 TILE_BORDER = IM_COL32(58, 69, 104, 255);
+		constexpr ImU32 TILE_HOVER = IM_COL32(34, 43, 76, 255);
+		constexpr ImU32 CAPTION = IM_COL32(124, 209, 255, 255);
+		constexpr ImU32 DISABLED_TEXT = IM_COL32(141, 151, 179, 255);
 		constexpr ImU32 WHITE = IM_COL32(255, 255, 255, 255);
-		constexpr ImU32 DIM = IM_COL32(0, 0, 0, 90);
+		constexpr ImU32 DIM = IM_COL32(3, 5, 19, 175);
 
 		GameMenuPage s_page = GameMenuPage::Tiles;
 		int s_focus = TileResume;
-		int s_last_column = 0;
+		int s_tab = 0;
+		std::array<int, 5> s_rows{};
 		int s_list_focus = 0;
 		int s_delete_armed = -1;
 		bool s_back_requested = false;
@@ -90,7 +87,6 @@ namespace FullscreenUI
 
 	static bool TileEnabled(int tile);
 	static void ActivateTile(int tile);
-	static void MoveFocus(int dx, int dy);
 	static void RefreshSlots(bool existing_only);
 	static void GameMenuBack();
 	static bool DrawTile(ImDrawList* dl, const ImRect& rect, const char* icon, std::string_view label, bool focused,
@@ -101,7 +97,6 @@ void FullscreenUI::ResetGameMenu()
 {
 	s_page = GameMenuPage::Tiles;
 	s_focus = TileResume;
-	s_last_column = 0;
 	s_list_focus = 0;
 	s_delete_armed = -1;
 	s_back_requested = false;
@@ -126,61 +121,6 @@ bool FullscreenUI::TileEnabled(int tile)
 			return !s_current_disc_serial.empty();
 		default:
 			return true;
-	}
-}
-
-// Rows of the grid: row 0 is Resume (full width), rows 1-4 have two columns, row 5 is the footer.
-static int TileRow(int tile)
-{
-	if (tile == 0)
-		return 0;
-	if (tile == 9)
-		return 5;
-	return 1 + (tile - 1) / 2;
-}
-
-static int TileAt(int row, int column)
-{
-	if (row <= 0)
-		return 0;
-	if (row >= 5)
-		return 9;
-	return 1 + (row - 1) * 2 + column;
-}
-
-void FullscreenUI::MoveFocus(int dx, int dy)
-{
-	const int row = TileRow(s_focus);
-	if (dx != 0)
-	{
-		// Left and right only move within a two-column row.
-		if (row == 0 || row == 5)
-			return;
-		const int column = (s_focus - 1) % 2;
-		const int other = TileAt(row, 1 - column);
-		if ((dx > 0) == (column == 0) && TileEnabled(other))
-		{
-			s_focus = other;
-			s_last_column = 1 - column;
-		}
-		return;
-	}
-
-	// Up and down keep the column, and skip past greyed-out tiles in the same direction.
-	for (int next_row = row + dy; next_row >= 0 && next_row <= 5; next_row += dy)
-	{
-		const int candidate = TileAt(next_row, s_last_column);
-		if (TileEnabled(candidate))
-		{
-			s_focus = candidate;
-			return;
-		}
-		const int other = TileAt(next_row, 1 - s_last_column);
-		if (next_row != 0 && next_row != 5 && TileEnabled(other))
-		{
-			s_focus = other;
-			return;
-		}
 	}
 }
 
@@ -217,7 +157,7 @@ void FullscreenUI::GameMenuBack()
 {
 	if (s_page != GameMenuPage::Tiles)
 	{
-		s_page = GameMenuPage::Tiles;
+		s_page = s_page == GameMenuPage::ManageSaves ? GameMenuPage::Settings : GameMenuPage::Tiles;
 		s_delete_armed = -1;
 		return;
 	}
@@ -247,15 +187,8 @@ void FullscreenUI::ActivateTile(int tile)
 			RefreshSlots(false);
 			break;
 
-		case TileControllers:
-			SwitchToSettings();
-			s_settings_page = SettingsPage::Controller;
-			QueueResetFocus(FocusResetType::WindowChanged);
-			break;
-
 		case TileSettings:
-			SwitchToSettings();
-			QueueResetFocus(FocusResetType::WindowChanged);
+			s_page = GameMenuPage::Settings;
 			break;
 
 		case TileChangeDisc:
@@ -317,7 +250,7 @@ bool FullscreenUI::DrawTile(ImDrawList* dl, const ImRect& rect, const char* icon
 		dl->AddRectFilled(rect.Min, rect.Max, TILE_HOVER, rounding);
 	}
 
-	ImU32 color = footer ? ACCENT : INK;
+	ImU32 color = footer ? CAPTION : INK;
 	if (focused)
 		color = WHITE;
 	else if (!enabled)
@@ -327,8 +260,9 @@ bool FullscreenUI::DrawTile(ImDrawList* dl, const ImRect& rect, const char* icon
 	const std::string text = fmt::format("{}  {}", icon, label);
 	ImFont* font = ImGuiFullscreen::g_large_font.first;
 	const ImVec2 size = font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, text.c_str(), text.c_str() + text.size());
-	const float x = footer || rect.GetWidth() > size.x * 2.5f ? rect.Min.x + (rect.GetWidth() - size.x) * 0.5f :
-																 rect.Min.x + font_size * 0.6f;
+	if (focused)
+		dl->AddRect(rect.Min, rect.Max, CAPTION, rounding);
+	const float x = rect.Min.x + font_size * 0.8f;
 	const ImVec2 pos(std::max(rect.Min.x + font_size * 0.3f, x), rect.Min.y + (rect.GetHeight() - size.y) * 0.5f);
 	dl->PushClipRect(rect.Min, rect.Max, true);
 	dl->AddText(font, font_size, pos, color, text.c_str(), text.c_str() + text.size());
@@ -341,27 +275,26 @@ void FullscreenUI::DrawGameMenu()
 {
 	ImGuiIO& io = ImGui::GetIO();
 	const ImVec2 display = io.DisplaySize;
-	// Reserve space for all six rows (including Return to library) and the
-	// rule. Ten save slots also fit in this height. Shrink uniformly on small windows.
-	constexpr float tile_units = 1.85f * (34.0f + 4.0f);
-	constexpr float height_units = 2 * 20.0f + (16.0f + 26.0f) * 1.3f + 7.5f * 8.0f + 6 * tile_units;
-	const float scale = std::min({std::max(1.0f, ImGuiManager::GetGlobalScale()),
-		std::max(1.0f, display.y - 17.0f) / height_units, std::max(1.0f, display.x - 16.0f) / 720.0f});
-
-	const float card_width = 720.0f * scale;
+	if (display.x <= 0 || display.y <= 0)
+		return;
+	const bool settings = s_page == GameMenuPage::Settings;
+	const bool root = s_page == GameMenuPage::Tiles || settings;
+	const bool wide = settings && display.x >= display.y * 1.45f && display.x >= 960;
+	const float scale = std::min(display.y / 840.0f, display.x / (wide ? 1280.0f : settings ? 820.0f : 480.0f));
+	const float card_width = (root ? 428.0f : 460.0f) * scale;
 	const float padding = 20.0f * scale;
 	const float gap = 8.0f * scale;
 	const float title_size = 26.0f * scale;
 	const float caption_size = 16.0f * scale;
-	const float tile_size = 34.0f * scale;
-	const float tile_height = tile_units * scale;
+	const float tile_size = 23.0f * scale;
+	const float tile_height = 62.0f * scale;
 	const float list_size = 24.0f * scale;
 	const float list_height = 1.6f * list_size;
 
 	ImFont* font = ImGuiFullscreen::g_large_font.first;
 	const bool swap = io.ConfigNavSwapGamepadButtons;
 
-	auto pressed = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, true); };
+	auto pressed = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, false); };
 	const bool up = pressed(ImGuiKey_GamepadDpadUp) || pressed(ImGuiKey_UpArrow);
 	const bool down = pressed(ImGuiKey_GamepadDpadDown) || pressed(ImGuiKey_DownArrow);
 	const bool left = pressed(ImGuiKey_GamepadDpadLeft) || pressed(ImGuiKey_LeftArrow);
@@ -392,40 +325,33 @@ void FullscreenUI::DrawGameMenu()
 	// The paused picture stays behind the card, dimmed.
 	dl->AddRectFilled(ImVec2(0.0f, 0.0f), display, DIM);
 
-	const int list_rows = (s_page == GameMenuPage::Tiles) ? 0 : static_cast<int>(std::max<size_t>(s_slots.size(), 1));
-	const float body_height = (s_page == GameMenuPage::Tiles) ?
-								  (5.0f * tile_height + 4.0f * gap + 2.0f * gap + 1.0f + tile_height) :
-								  (list_rows * list_height + gap + list_size * 1.4f);
-	const float header_height = caption_size * 1.3f + title_size * 1.3f;
-	const float card_height = padding * 2.0f + header_height + gap * 1.5f + body_height;
-	const ImVec2 card_min(std::floor((display.x - card_width) * 0.5f), std::floor(std::max(8.0f, (display.y - card_height) * 0.5f)));
+	const float card_height = (root ? 748.0f : 610.0f) * scale;
+	const float panel_width = 790.0f * scale;
+	const float width = wide ? card_width + gap * 2 + panel_width : settings ? panel_width : card_width;
+	const ImVec2 card_min((display.x - width) * .5f, (display.y - card_height) * .5f);
 	const ImVec2 card_max(card_min.x + card_width, card_min.y + card_height);
-	dl->AddRectFilled(card_min, card_max, PAPER, 6.0f * scale);
-
-	// Caption and title, with the close button at the right of the title.
-	const char* caption = Arcadia::IsStartedByArcadia() ? "ARCADIA / WYVERN" : "WYVERN";
+	if (!settings || wide)
+		dl->AddRectFilled(card_min, card_max, PAPER, 14.0f * scale);
+	const char* caption = "ARCADIA / WYVERN";
 	float y = card_min.y + padding;
-	dl->AddText(font, caption_size, ImVec2(card_min.x + padding, y), CAPTION, caption);
-	y += caption_size * 1.3f;
-
-	std::string title = FSUI_STR("Game menu");
-	if (s_page == GameMenuPage::LoadState)
-		title = FSUI_STR("Load state");
-	else if (s_page == GameMenuPage::ManageSaves)
-		title = FSUI_STR("Manage saves");
-	dl->AddText(font, title_size, ImVec2(card_min.x + padding, y), INK, title.c_str());
-
-	const ImRect close_rect(ImVec2(card_max.x - padding - title_size * 1.2f, y), ImVec2(card_max.x - padding, y + title_size * 1.2f));
+	const float close_x = card_min.x + width - padding - title_size;
+	const ImRect close_rect(ImVec2(close_x, y), ImVec2(close_x + title_size, y + title_size));
 	const bool close_hovered = ImGui::IsMouseHoveringRect(close_rect.Min, close_rect.Max);
-	if (close_hovered)
-		dl->AddRectFilled(close_rect.Min, close_rect.Max, TILE_HOVER, 4.0f * scale);
-	const ImVec2 x_size = font->CalcTextSizeA(title_size, FLT_MAX, 0.0f, ICON_FA_XMARK);
-	dl->AddText(font, title_size, ImVec2(close_rect.Min.x + (close_rect.GetWidth() - x_size.x) * 0.5f,
-									  close_rect.Min.y + (close_rect.GetHeight() - x_size.y) * 0.5f),
-		INK, ICON_FA_XMARK);
-	y += title_size * 1.3f + gap * 1.5f;
-
-	if (cancel || (clicked && close_hovered))
+	if (!root)
+	{
+		dl->AddText(font, caption_size, ImVec2(card_min.x + padding, y), CAPTION, caption);
+		y += caption_size * 1.5f;
+		dl->AddText(font, title_size, ImVec2(card_min.x + padding, y), INK,
+			s_page == GameMenuPage::LoadState ? FSUI_CSTR("Load state") : FSUI_CSTR("Manage saves"));
+		y += title_size * 1.5f;
+	}
+	if (clicked && close_hovered)
+	{
+		ClosePauseMenu();
+		ImGui::End();
+		return;
+	}
+	if (cancel)
 	{
 		GameMenuBack();
 		ImGui::End();
@@ -435,78 +361,136 @@ void FullscreenUI::DrawGameMenu()
 	const float left_x = card_min.x + padding;
 	const float inner_width = card_width - padding * 2.0f;
 
-	if (s_page == GameMenuPage::Tiles)
+	if (root)
 	{
-		struct TileInfo
-		{
-			const char* icon;
-			std::string label;
+		struct Action { int id; const char* icon; const char* label; };
+		const Action actions[] = {
+			{TileResume, ICON_FA_CIRCLE_PLAY, FSUI_CSTR("Resume game")},
+			{TileSaveState, ICON_FA_DOWNLOAD, FSUI_CSTR("Save state")},
+			{TileLoadState, ICON_FA_CLOCK_ROTATE_LEFT, FSUI_CSTR("Load state")},
+			{TileSettings, ICON_FA_GEARS, FSUI_CSTR("Settings")},
+			{TileReturn, ICON_FA_ARROW_LEFT, Arcadia::IsStartedByArcadia() ? FSUI_CSTR("Return to library") : FSUI_CSTR("Quit Wyvern")}
 		};
-		const std::array<TileInfo, TileCount> tiles = {{
-			{ICON_FA_CIRCLE_PLAY, FSUI_STR("Resume game")},
-			{ICON_FA_DOWNLOAD, FSUI_STR("Save state")},
-			{ICON_FA_CLOCK_ROTATE_LEFT, FSUI_STR("Load state")},
-			{ICON_FA_GAMEPAD, FSUI_STR("Controllers")},
-			{ICON_FA_GEARS, FSUI_STR("Settings")},
-			{ICON_FA_COMPACT_DISC, FSUI_STR("Change disc")},
-			{ICON_FA_CAMERA, FSUI_STR("Screenshot")},
-			{ICON_FA_ARROWS_ROTATE, FSUI_STR("Restart game")},
-			{ICON_FA_FLOPPY_DISK, FSUI_STR("Manage saves")},
-			{ICON_FA_ARROW_LEFT, Arcadia::IsStartedByArcadia() ? FSUI_STR("Return to library") : FSUI_STR("Quit Wyvern")},
-		}};
-
-		if (!TileEnabled(s_focus))
-			s_focus = TileResume;
-		if (up)
-			MoveFocus(0, -1);
-		else if (down)
-			MoveFocus(0, 1);
-		else if (left)
-			MoveFocus(-1, 0);
-		else if (right)
-			MoveFocus(1, 0);
-
-		const float half = (inner_width - gap) * 0.5f;
+		if (!settings && (up || down))
+		{
+			int index = 0;
+			while (index < 4 && actions[index].id != s_focus)
+				index++;
+			for (int i = index + (down ? 1 : -1); i >= 0 && i < 5; i += down ? 1 : -1)
+			{
+				if (TileEnabled(actions[i].id))
+				{
+					s_focus = actions[i].id;
+					break;
+				}
+			}
+		}
 		int activate = -1;
-		for (int tile = 0; tile < TileCount; tile++)
+		if (!settings || wide)
 		{
-			const int row = TileRow(tile);
-			ImRect rect;
-			if (row == 0)
+			auto artwork = [&](const char* name, float top, float height, float crop) {
+				if (GSTexture* texture = GetCachedTexture(name))
+					dl->AddImage(reinterpret_cast<ImTextureID>(texture->GetNativeHandle()),
+						ImVec2(left_x, card_min.y + top * scale), ImVec2(left_x + inner_width, card_min.y + (top + height) * scale),
+						ImVec2(crop, 0), ImVec2(1 - crop, 1));
+			};
+			artwork("icons/WyvernMenu.png", 12, 315, .154f);
+			artwork("icons/WyvernCaption.png", 271, 91, 0);
+			y = card_min.y + 374 * scale;
+			for (const Action& action : actions)
 			{
-				rect = ImRect(ImVec2(left_x, y), ImVec2(left_x + inner_width, y + tile_height));
+				const ImRect row(ImVec2(left_x, y), ImVec2(left_x + inner_width, y + tile_height));
+				const bool hover = DrawTile(dl, row, action.icon, action.label, action.id == s_focus,
+					TileEnabled(action.id), action.id == TileReturn, tile_size);
+				if (hover && ((!settings && mouse_moved) || clicked))
+					s_focus = action.id;
+				if (hover && clicked)
+					activate = action.id;
+				y += tile_height + gap;
 			}
-			else if (row == 5)
-			{
-				// A rule, then the footer tile.
-				const float rule_y = y + 4.0f * (tile_height + gap) + tile_height + gap;
-				dl->AddLine(ImVec2(left_x, rule_y), ImVec2(left_x + inner_width, rule_y), TILE_BORDER, 1.0f);
-				rect = ImRect(ImVec2(left_x, rule_y + gap), ImVec2(left_x + inner_width, rule_y + gap + tile_height));
-			}
-			else
-			{
-				const int column = (tile - 1) % 2;
-				const float top = y + row * (tile_height + gap);
-				const float x0 = left_x + column * (half + gap);
-				rect = ImRect(ImVec2(x0, top), ImVec2(x0 + half, top + tile_height));
-			}
-
-			const bool enabled = TileEnabled(tile);
-			const bool hovered = DrawTile(dl, rect, tiles[tile].icon, tiles[tile].label, s_focus == tile, enabled, row == 5, tile_size);
-			if (hovered && mouse_moved)
-				s_focus = tile;
-			if (hovered && clicked)
-				activate = tile;
+			if (!settings && accept)
+				activate = s_focus;
 		}
-
-		if (accept)
-			activate = s_focus;
+		if (settings)
+		{
+			const float x = wide ? card_max.x + 2 * gap : card_min.x;
+			dl->AddRectFilled(ImVec2(x, card_min.y), ImVec2(x + panel_width, card_max.y), PAPER, 14 * scale);
+			dl->AddText(font, title_size, ImVec2(x + padding, card_min.y + padding), WHITE, FSUI_CSTR("Settings"));
+			const char* tabs[] = {"General", "Video", "Audio", "Controllers", "PlayStation 2"};
+			if (left || pressed(ImGuiKey_GamepadL1) || pressed(ImGuiKey_PageUp))
+				s_tab = (s_tab + 4) % 5;
+			else if (right || pressed(ImGuiKey_GamepadR1) || pressed(ImGuiKey_PageDown))
+				s_tab = (s_tab + 1) % 5;
+			const float tab_width = (panel_width - 2 * padding) / 5;
+			for (int i = 0; i < 5; i++)
+			{
+				const ImVec2 start(x + padding + i * tab_width, card_min.y + 75 * scale);
+				const ImVec2 end(start.x + tab_width, start.y + 36 * scale);
+				if (clicked && ImGui::IsMouseHoveringRect(start, end))
+					s_tab = i;
+				dl->AddText(font, 19 * scale, start, i == s_tab ? CAPTION : INK, tabs[i]);
+				if (i == s_tab)
+					dl->AddLine(ImVec2(start.x, end.y), end, CAPTION, 3 * scale);
+			}
+			struct Destination { int tab; const char* label; SettingsPage page; int action = -1; };
+			const Destination destinations[] = {
+				{0, "Screenshot", SettingsPage::Count, TileScreenshot},
+				{0, "Change disc", SettingsPage::Count, TileChangeDisc},
+				{0, "Restart game", SettingsPage::Count, TileRestart},
+				{0, "Manage saves", SettingsPage::Count, TileManageSaves},
+				{0, "Memory cards", SettingsPage::MemoryCard},
+				{0, "Interface", SettingsPage::Interface},
+				{0, "Emulation", SettingsPage::Emulation},
+				{1, "Graphics", SettingsPage::Graphics},
+				{1, "On-screen display", SettingsPage::OSD},
+				{2, "Audio settings", SettingsPage::Audio},
+				{3, "Controllers and hotkeys", SettingsPage::Controller},
+				{4, "Game properties, patches and cheats", SettingsPage::Summary},
+				{4, "BIOS", SettingsPage::BIOS},
+				{4, "Network and hard disk", SettingsPage::NetworkHDD},
+				{4, "Folders", SettingsPage::Folders},
+				{4, "Achievements", SettingsPage::Achievements},
+				{4, "Advanced", SettingsPage::Advanced}
+			};
+			int count = 0;
+			for (const auto& item : destinations)
+				if (item.tab == s_tab)
+					count++;
+			int& focus = s_rows[s_tab];
+			focus = std::clamp(focus + int(down) - int(up), 0, count - 1);
+			int index = 0;
+			for (const auto& item : destinations)
+			{
+				if (item.tab != s_tab)
+					continue;
+				const float top = card_min.y + 142 * scale + index * (tile_height + gap);
+				const ImRect row(ImVec2(x + padding, top), ImVec2(x + panel_width - padding, top + tile_height));
+				const bool enabled = item.action < 0 || TileEnabled(item.action);
+				const bool hover = DrawTile(dl, row, ICON_FA_GEARS, item.label, focus == index, enabled, false, tile_size);
+				if (hover && mouse_moved)
+					focus = index;
+				if (enabled && ((accept && focus == index) || (hover && clicked)))
+				{
+					focus = index;
+					if (item.action >= 0)
+						activate = item.action;
+					else if (item.page == SettingsPage::Summary)
+						SwitchToGameSettings();
+					else
+					{
+						SwitchToSettings();
+						s_settings_page = item.page;
+						QueueResetFocus(FocusResetType::WindowChanged);
+					}
+					break;
+				}
+				index++;
+			}
+			dl->AddText(font, caption_size, ImVec2(x + padding, card_max.y - 48 * scale), CAPTION,
+				"LB / RB   Switch tab       A   Select       B   Back");
+		}
 		if (activate >= 0)
-		{
-			if (TileRow(activate) >= 1 && TileRow(activate) <= 4)
-				s_last_column = (activate - 1) % 2;
 			ActivateTile(activate);
-		}
 	}
 	else
 	{
@@ -585,5 +569,6 @@ void FullscreenUI::DrawGameMenu()
 		}
 	}
 
+	dl->AddText(font, title_size, close_rect.Min, close_hovered ? CAPTION : WHITE, ICON_FA_XMARK);
 	ImGui::End();
 }
